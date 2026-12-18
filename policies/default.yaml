@@ -1,0 +1,7 @@
+version: 1
+
+rules:
+  AISG-TOOL-UNSCOPED-SHELL:
+    action: warn
+  AISG-MCP-UNPINNED:
+    action: warn
