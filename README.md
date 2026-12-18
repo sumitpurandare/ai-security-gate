@@ -4,7 +4,7 @@
 
 AISG is a proposed open-source, local-first tool for inspecting AI-agent repositories, evaluating policy, running controlled adversarial tests, and publishing findings in CI/CD.
 
-> **Status: Design baseline.** This repository currently contains proposed design documentation. Capabilities are not implemented until code and tests exist and are verified.
+> **Status: Early MVP implemented.** The repository now includes a read-only static scanner, CLI, YAML policy actions, JSON/SARIF output, initial tests, and a GitHub Actions workflow. Coverage is heuristic and intentionally limited.
 
 ## Why AISG?
 
@@ -52,13 +52,18 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 - [x] Repository created
 - [x] Documentation baseline drafted
 - [ ] Architecture reviewed
-- [ ] CLI foundation implemented
-- [ ] Initial static rules implemented and tested
-- [ ] JSON/SARIF reporting validated
-- [ ] CI integration implemented
+- [x] CLI foundation implemented
+- [x] Initial static rules implemented (automated test execution pending)
+- [x] JSON/SARIF reporting implemented (schema validation pending)
+- [x] CI workflow added (first run pending)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 
 No license has been selected yet. Reuse rights should not be assumed until a LICENSE file is added.
+
+
+## Try the MVP
+
+Install with `python -m pip install -e .`, then run `aisg scan . --policy policies/default.yaml`. See [MVP usage](docs/04-development/mvp-usage.md) for JSON/SARIF output and current limitations.
