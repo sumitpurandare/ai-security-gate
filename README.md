@@ -24,6 +24,7 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 
 ## Documentation
 
+- [AI Security Gate eBook — publication page](docs/ebook/README.md)
 - [Product vision](docs/01-product/vision.md)
 - [Problem statement](docs/01-product/problem-statement.md)
 - [Requirements](docs/01-product/requirements.md)
