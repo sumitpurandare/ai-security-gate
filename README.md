@@ -1,0 +1,63 @@
+# AI Security Gate (AISG)
+
+**Developer-first security checks for AI agents in the software delivery lifecycle.**
+
+AISG is a proposed open-source, local-first tool for inspecting AI-agent repositories, evaluating policy, running controlled adversarial tests, and publishing findings in CI/CD.
+
+> **Status: Design baseline.** This repository currently contains proposed design documentation. Capabilities are not implemented until code and tests exist and are verified.
+
+## Why AISG?
+
+AI applications combine model-generated output with tools, external data, retrieval systems, and credentials. Risks include over-privileged tools, prompt injection, unsafe output handling, sensitive-data disclosure, and untrusted model or dependency sources. AISG aims to bring selected checks into developer workflows.
+
+## Planned MVP
+
+- Static inspection of supported agent configuration files.
+- Policy-based checks for risky tool permissions and missing safeguards.
+- Secret scanning and selected unsafe LLM-output execution pattern checks.
+- Strict YAML policy validation.
+- Controlled adversarial tests against an explicitly configured target.
+- JSON and SARIF 2.1.0 reporting.
+- Policy-driven exit codes and GitHub Actions integration.
+
+Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure.
+
+## Documentation
+
+- [Product vision](docs/01-product/vision.md)
+- [Problem statement](docs/01-product/problem-statement.md)
+- [Requirements](docs/01-product/requirements.md)
+- [High-level design](docs/02-architecture/HLD.md)
+- [Low-level design](docs/02-architecture/LLD.md)
+- [Data flow](docs/02-architecture/data-flow.md)
+- [Threat model](docs/03-security/threat-model.md)
+- [Security controls](docs/03-security/security-controls.md)
+- [Severity and gate policy](docs/03-security/risk-scoring.md)
+- [Development guide](docs/04-development/development-guide.md)
+- [Testing strategy](docs/04-development/testing-strategy.md)
+- [Architecture decision records](docs/05-decisions/README.md)
+
+## Principles
+
+1. Local-first; no mandatory source upload.
+2. Policy as code.
+3. Explainable findings with remediation guidance.
+4. Treat repository content as untrusted data, never code to execute.
+5. Separate severity, confidence, and policy outcome.
+6. State detection coverage and limitations honestly.
+
+## Initial status
+
+- [x] Repository created
+- [x] Documentation baseline drafted
+- [ ] Architecture reviewed
+- [ ] CLI foundation implemented
+- [ ] Initial static rules implemented and tested
+- [ ] JSON/SARIF reporting validated
+- [ ] CI integration implemented
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## License
+
+No license has been selected yet. Reuse rights should not be assumed until a LICENSE file is added.
