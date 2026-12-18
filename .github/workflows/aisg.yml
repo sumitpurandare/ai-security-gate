@@ -3,6 +3,10 @@ on:
   pull_request:
   push:
     branches: [main]
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
   aisg:
     runs-on: ubuntu-latest
