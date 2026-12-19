@@ -4,21 +4,27 @@
 
 AISG is a proposed open-source, local-first tool for inspecting AI-agent repositories, evaluating policy, running controlled adversarial tests, and publishing findings in CI/CD.
 
-> **Status: Early MVP implemented.** The repository now includes a read-only static scanner, CLI, YAML policy actions, JSON/SARIF output, initial tests, and a GitHub Actions workflow. Coverage is heuristic and intentionally limited.
+> **Status: Early MVP implemented.** The repository includes a read-only static scanner, CLI, YAML policy actions, JSON/SARIF output, initial tests, and a GitHub Actions workflow. Coverage is heuristic and intentionally limited.
 
 ## Why AISG?
 
 AI applications combine model-generated output with tools, external data, retrieval systems, and credentials. Risks include over-privileged tools, prompt injection, unsafe output handling, sensitive-data disclosure, and untrusted model or dependency sources. AISG aims to bring selected checks into developer workflows.
 
-## Planned MVP
+## Current capabilities
 
-- Static inspection of supported agent configuration files.
-- Policy-based checks for risky tool permissions and missing safeguards.
-- Secret scanning and selected unsafe LLM-output execution pattern checks.
-- Strict YAML policy validation.
-- Controlled adversarial tests against an explicitly configured target.
+- Static inspection of YAML, JSON, TOML, Python, and Markdown files.
+- Policy-based checks for broadly enabled shell declarations and mutable MCP references.
+- Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
 - JSON and SARIF 2.1.0 reporting.
-- Policy-driven exit codes and GitHub Actions integration.
+- Local-first operation; scanned project code is not imported or executed.
+
+## Planned capabilities
+
+- Secret scanning and selected unsafe LLM-output execution pattern checks.
+- Broader framework and agent configuration coverage.
+- RAG ingestion and prompt-injection safeguards.
+- Controlled adversarial tests against an explicitly configured target.
+- Policy-driven CI/CD enforcement and enterprise reporting.
 
 Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure.
 
@@ -36,6 +42,7 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 - [Severity and gate policy](docs/03-security/risk-scoring.md)
 - [Development guide](docs/04-development/development-guide.md)
 - [Testing strategy](docs/04-development/testing-strategy.md)
+- [Framework-aware checks](docs/04-development/framework-support.md)
 - [Architecture decision records](docs/05-decisions/README.md)
 
 ## Principles
@@ -47,23 +54,8 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 5. Separate severity, confidence, and policy outcome.
 6. State detection coverage and limitations honestly.
 
-## Initial status
-
-- [x] Repository created
-- [x] Documentation baseline drafted
-- [ ] Architecture reviewed
-- [x] CLI foundation implemented
-- [x] Initial static rules implemented (automated test execution pending)
-- [x] JSON/SARIF reporting implemented (schema validation pending)
-- [x] CI workflow added (first run pending)
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
-
 ## License
 
 No license has been selected yet. Reuse rights should not be assumed until a LICENSE file is added.
 
-
-## Try the MVP
-
-Install with `python -m pip install -e .`, then run `aisg scan . --policy policies/default.yaml`. See [MVP usage](docs/04-development/mvp-usage.md) for JSON/SARIF output and current limitations.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

@@ -24,8 +24,15 @@ AISG performs read-only static heuristics against YAML, JSON, TOML, Python, and 
 
 - AISG-TOOL-UNSCOPED-SHELL: flags shell-like tool declarations that appear broadly enabled.
 - AISG-MCP-UNPINNED: flags MCP server declarations that appear to use mutable tags or branches such as latest or main.
+- AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC: identifies selected LangChain, CrewAI, and OpenAI Agents SDK tool functions whose Python bodies call process-execution or dynamic-code primitives such as subprocess.run, os.system, eval, or exec.
+
+The framework-aware check parses Python source into an AST. It does not import framework packages, resolve runtime aliases, execute code, or prove exploitability. It is a review signal: a tool may legitimately invoke a tightly controlled process, and indirect execution or dynamically registered tools may not be detected.
 
 Findings include severity, confidence, source path, line, and remediation. Configure each rule action as ignore, warn, or block. A block finding returns exit code 1; scanner/configuration errors return 2.
+
+## Framework support
+
+See [Framework-aware checks](framework-support.md) for supported import/decorator patterns and known limitations.
 
 ## Scope and limitations
 

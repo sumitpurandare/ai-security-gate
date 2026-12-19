@@ -1,9 +1,12 @@
 """Safe, read-only static checks. Scanned files are never executed."""
 from __future__ import annotations
+
+import ast
 import json
 import re
 from pathlib import Path
 from typing import Any
+
 import yaml
 
 SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md"}
@@ -13,8 +16,19 @@ SHELL_RE = re.compile(r"(?:shell|terminal|bash|powershell|command[_ -]?exec|run[
 BROAD_RE = re.compile(r"(?:\*|all|unrestricted|full[_ -]?access|allow[_ -]?all)", re.I)
 MCP_KEY_RE = re.compile(r"mcpServers|mcp_servers|mcp-servers", re.I)
 
+# Framework support is intentionally explicit. These checks use AST only; imports
+# and decorators are inspected as syntax and are never imported or executed.
+_FRAMEWORK_TOOL_IMPORTS = {
+    "langchain": {"langchain.tools", "langchain_core.tools"},
+    "crewai": {"crewai.tools"},
+    "openai_agents": {"agents"},
+}
+_EXECUTABLE_CALLS = {"run", "Popen", "call", "check_call", "check_output", "system"}
+
+
 def _finding(rule_id: str, severity: str, confidence: str, path: Path, message: str, recommendation: str, line: int = 1) -> dict[str, Any]:
     return {"rule_id": rule_id, "severity": severity, "confidence": confidence, "path": path.as_posix(), "line": line, "message": message, "recommendation": recommendation, "policy_action": "warn"}
+
 
 def _walk(value: Any, path: str = "$"):
     if isinstance(value, dict):
@@ -25,12 +39,90 @@ def _walk(value: Any, path: str = "$"):
         for index, child in enumerate(value):
             yield from _walk(child, f"{path}[{index}]")
 
+
 def _parse_config(path: Path, text: str) -> Any:
     if path.suffix.lower() == ".json":
         return json.loads(text)
     if path.suffix.lower() in {".yaml", ".yml"}:
         return yaml.safe_load(text)
     return None
+
+
+def _dotted_name(node: ast.AST) -> str | None:
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast.Name):
+        parts.append(node.id)
+        return ".".join(reversed(parts))
+    return None
+
+
+def _framework_tool_findings(path: Path, text: str) -> list[dict[str, Any]]:
+    """Find powerful execution primitives inside explicitly imported agent tools."""
+    try:
+        tree = ast.parse(text, filename=path.as_posix())
+    except (SyntaxError, ValueError, TypeError):
+        return []
+
+    decorator_aliases: dict[str, str] = {}
+    module_aliases: dict[str, str] = {}
+    direct_exec_aliases: set[str] = set()
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                module_aliases[item.asname or item.name.split(".")[0]] = item.name
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for framework, modules in _FRAMEWORK_TOOL_IMPORTS.items():
+                if node.module in modules:
+                    for item in node.names:
+                        if item.name in {"tool", "function_tool"}:
+                            decorator_aliases[item.asname or item.name] = framework
+            if node.module == "subprocess":
+                direct_exec_aliases.update(
+                    item.asname or item.name for item in node.names
+                    if item.name in _EXECUTABLE_CALLS
+                )
+
+    findings = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        framework = None
+        for decorator in node.decorator_list:
+            target = decorator.func if isinstance(decorator, ast.Call) else decorator
+            if isinstance(target, ast.Name) and target.id in decorator_aliases:
+                framework = decorator_aliases[target.id]
+                break
+        if framework is None:
+            continue
+
+        for call in (child for child in ast.walk(node) if isinstance(child, ast.Call)):
+            name = _dotted_name(call.func)
+            dangerous = False
+            if isinstance(call.func, ast.Name):
+                dangerous = call.func.id in {"eval", "exec"} or call.func.id in direct_exec_aliases
+            elif name:
+                module, _, member = name.partition(".")
+                imported_module = module_aliases.get(module, module)
+                dangerous = (
+                    (imported_module == "os" and member == "system")
+                    or (imported_module == "subprocess" and member.split(".")[0] in _EXECUTABLE_CALLS)
+                )
+            if dangerous:
+                findings.append(_finding(
+                    "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC",
+                    "high",
+                    "medium",
+                    path,
+                    f"{framework} tool '{node.name}' calls a process or dynamic-code execution primitive.",
+                    "Avoid exposing unrestricted execution to an agent; use a narrow allowlisted operation, validated arguments, and an isolated execution boundary.",
+                    getattr(call, "lineno", node.lineno),
+                ))
+    return findings
+
 
 def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
     findings = []
@@ -61,10 +153,13 @@ def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
             findings.append(_finding("AISG-TOOL-UNSCOPED-SHELL", "high", "low", relative, "Possible broadly enabled shell or terminal capability (text heuristic).", "Review this declaration and restrict commands and filesystem/network access.", number))
         if MCP_KEY_RE.search(line) and re.search(r":\s*(?:latest|main|master|develop|nightly)\b", line, re.I):
             findings.append(_finding("AISG-MCP-UNPINNED", "medium", "low", relative, "Possible MCP server reference to a mutable tag or branch.", "Pin the server package or container to an immutable version or digest.", number))
+    if path.suffix.lower() == ".py":
+        findings.extend(_framework_tool_findings(relative, text))
     unique = {}
     for item in findings:
         unique[(item["rule_id"], item["line"], item["message"])] = item
     return list(unique.values())
+
 
 def scan_path(target: str | Path) -> list[dict[str, Any]]:
     root = Path(target).resolve()

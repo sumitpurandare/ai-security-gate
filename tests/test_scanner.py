@@ -1,21 +1,103 @@
 import json
+
 from aisg.scanner import scan_path
 from aisg.policy import apply_policy, load_policy
 from aisg.reporting import json_report, sarif_report
 
+
 def test_detects_broad_shell_and_mutable_mcp(tmp_path):
-    (tmp_path / "agent.yaml").write_text("tools:\n  shell: all\nmcpServers:\n  demo:\n    image: demo:latest\n", encoding="utf-8")
+    (tmp_path / "agent.yaml").write_text(
+        "tools:\n  shell: all\nmcpServers:\n  demo:\n    image: demo:latest\n",
+        encoding="utf-8",
+    )
     ids = {f["rule_id"] for f in scan_path(tmp_path)}
     assert "AISG-TOOL-UNSCOPED-SHELL" in ids
     assert "AISG-MCP-UNPINNED" in ids
 
+
 def test_policy_block_and_ignore(tmp_path):
     path = tmp_path / "policy.yaml"
-    path.write_text("version: 1\nrules:\n  AISG-TOOL-UNSCOPED-SHELL:\n    action: block\n  AISG-MCP-UNPINNED:\n    action: ignore\n", encoding="utf-8")
-    result = apply_policy([{"rule_id": "AISG-TOOL-UNSCOPED-SHELL"}, {"rule_id": "AISG-MCP-UNPINNED"}], load_policy(str(path)))
+    path.write_text(
+        "version: 1\nrules:\n  AISG-TOOL-UNSCOPED-SHELL:\n    action: block\n  AISG-MCP-UNPINNED:\n    action: ignore\n",
+        encoding="utf-8",
+    )
+    result = apply_policy(
+        [{"rule_id": "AISG-TOOL-UNSCOPED-SHELL"}, {"rule_id": "AISG-MCP-UNPINNED"}],
+        load_policy(str(path)),
+    )
     assert len(result) == 1 and result[0]["policy_action"] == "block"
+
 
 def test_reports_are_valid_json():
     finding = {"rule_id": "AISG-TEST", "severity": "low", "confidence": "high", "path": "agent.py", "line": 3, "message": "test", "recommendation": "review", "policy_action": "warn"}
     assert json.loads(json_report([finding]))["findings"]
     assert json.loads(sarif_report([finding]))["version"] == "2.1.0"
+
+
+def test_langchain_tool_with_subprocess_is_flagged(tmp_path):
+    source = tmp_path / "agent.py"
+    source.write_text(
+        "from langchain_core.tools import tool\n"
+        "import subprocess as sp\n"
+        "@tool\n"
+        "def run_task(command: str):\n"
+        "    return sp.run(command, shell=True)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    match = [f for f in findings if f["rule_id"] == "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC"]
+    assert len(match) == 1
+    assert match[0]["line"] == 5
+    assert "langchain" in match[0]["message"]
+
+
+def test_openai_agents_function_tool_with_exec_is_flagged(tmp_path):
+    source = tmp_path / "agent.py"
+    source.write_text(
+        "from agents import function_tool\n"
+        "@function_tool\n"
+        "def calculate(user_input: str):\n"
+        "    return eval(user_input)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(f["rule_id"] == "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC" for f in findings)
+
+
+def test_crewai_tool_with_os_system_is_flagged(tmp_path):
+    source = tmp_path / "agent.py"
+    source.write_text(
+        "from crewai.tools import tool as crew_tool\n"
+        "import os as operating_system\n"
+        "@crew_tool\n"
+        "def execute_job(command: str):\n"
+        "    operating_system.system(command)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(f["rule_id"] == "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC" for f in findings)
+
+
+def test_generic_function_is_not_flagged_as_framework_tool(tmp_path):
+    source = tmp_path / "agent.py"
+    source.write_text(
+        "import subprocess\n"
+        "def maintenance_script(command):\n"
+        "    return subprocess.run(command, shell=True)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert not any(f["rule_id"] == "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC" for f in findings)
+
+
+def test_framework_tool_without_execution_primitive_is_not_flagged(tmp_path):
+    source = tmp_path / "agent.py"
+    source.write_text(
+        "from langchain.tools import tool\n"
+        "@tool\n"
+        "def lookup_status(ticket_id: str):\n"
+        "    return ticket_id.strip()\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert not any(f["rule_id"] == "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC" for f in findings)
