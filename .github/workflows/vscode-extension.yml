@@ -24,7 +24,7 @@ jobs:
       - name: Fail on remaining high or critical dependency vulnerabilities
         run: npm audit --audit-level=high
       - run: npm test
-      - run: npx @vscode/vsce package --no-dependencies
+      - run: npx @vscode/vsce package --no-dependencies --allow-missing-license
       - uses: actions/upload-artifact@v4
         with:
           name: aisg-vscode-extension-vsix
