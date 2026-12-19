@@ -1,0 +1,32 @@
+name: VS Code extension
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "vscode-extension/**"
+      - ".github/workflows/vscode-extension.yml"
+  pull_request:
+    paths:
+      - "vscode-extension/**"
+      - ".github/workflows/vscode-extension.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode-extension
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Fail on remaining high or critical dependency vulnerabilities
+        run: npm audit --audit-level=high
+      - run: npm test
+      - run: npx @vscode/vsce package --no-dependencies
+      - uses: actions/upload-artifact@v6
+        with:
+          name: aisg-vscode-extension-vsix
+          path: vscode-extension/*.vsix
+          if-no-files-found: error
