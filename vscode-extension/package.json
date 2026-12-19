@@ -4,7 +4,7 @@
   "description": "Local-first security diagnostics for AI-agent projects, powered by the AISG Python scanner.",
   "version": "0.1.0",
   "publisher": "aisecuritygate",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
   },
