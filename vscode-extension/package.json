@@ -3,9 +3,10 @@
   "displayName": "AI Security Gate",
   "description": "Local-first security diagnostics for AI-agent projects, powered by the AISG Python scanner.",
   "version": "0.1.0",
-  "publisher": "aisecuritygate",
+  "publisher": "SumitPurandare",
   "license": "MIT",
   "author": "Sumit Purandare",
+  "icon": "icon.png",
   "engines": {
     "vscode": "^1.85.0"
   },
