@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "publisher": "aisecuritygate",
   "license": "MIT",
+  "author": "Sumit Purandare",
   "engines": {
     "vscode": "^1.85.0"
   },

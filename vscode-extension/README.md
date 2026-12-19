@@ -51,6 +51,12 @@ If VS Code cannot find the CLI inside a virtual environment, set `aisg.executabl
 - The extension does not automatically modify source files.
 - Feedback opens the project's GitHub issue chooser; no code or scan results are submitted automatically.
 
+## Author and support
+
+Developed by **Sumit Purandare**.
+
+For any questions, suggestions, or support, contact [it.sumit@outlook.com](mailto:it.sumit@outlook.com).
+
 ## Build and package
 
 From this directory:
