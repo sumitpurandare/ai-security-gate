@@ -1,6 +1,6 @@
 export interface AisgFinding {
   rule_id: string;
-  severity: "high" | "medium" | "low" | string;
+  severity: string;
   confidence?: string;
   path: string;
   line: number;
@@ -11,7 +11,7 @@ export interface AisgFinding {
 
 export interface AisgJsonReport {
   version?: string;
-  findings?: AisgFinding[];
+  findings?: unknown;
 }
 
 export function parseReport(output: string): AisgFinding[] {
@@ -21,11 +21,30 @@ export function parseReport(output: string): AisgFinding[] {
   } catch {
     throw new Error("AISG did not return valid JSON. Check the installed CLI version and Output panel.");
   }
-  if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AisgJsonReport).findings)) {
+
+  if (!parsed || typeof parsed !== "object" || !("findings" in parsed)) {
     throw new Error("AISG JSON report is missing its findings array.");
   }
-  return (parsed as AisgJsonReport).findings.filter((item) =>
-    item && typeof item.path === "string" && typeof item.rule_id === "string" &&
-    typeof item.message === "string" && Number.isFinite(item.line)
-  );
+
+  const findings: unknown = (parsed as AisgJsonReport).findings;
+  if (!Array.isArray(findings)) {
+    throw new Error("AISG JSON report is missing its findings array.");
+  }
+
+  return findings.filter(isAisgFinding);
+}
+
+function isAisgFinding(item: unknown): item is AisgFinding {
+  if (!item || typeof item !== "object") return false;
+  const finding = item as Record<string, unknown>;
+  return typeof finding.rule_id === "string" &&
+    typeof finding.severity === "string" &&
+    typeof finding.path === "string" &&
+    typeof finding.line === "number" &&
+    Number.isInteger(finding.line) &&
+    finding.line >= 1 &&
+    typeof finding.message === "string" &&
+    (finding.recommendation === undefined || typeof finding.recommendation === "string") &&
+    (finding.confidence === undefined || typeof finding.confidence === "string") &&
+    (finding.policy_action === undefined || typeof finding.policy_action === "string");
 }
