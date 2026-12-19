@@ -28,7 +28,7 @@ AI applications combine model-generated output with tools, external data, retrie
 
 Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure.
 
-## Documentation
+## VS Code extension (early development)\n\nAn initial VS Code extension implementation is available on the [`feature/vscode-extension-v0.1` branch](https://github.com/sumitpurandare/ai-security-gate/tree/feature/vscode-extension-v0.1). It invokes the local AISG CLI and displays its current findings in the editor. It is not yet published to the VS Code Marketplace; see [`vscode-extension/README.md`](vscode-extension/README.md) for local build and installation instructions.\n\n## Documentation
 
 - [AI Security Gate eBook — publication page](docs/ebook/README.md)
 - [Product vision](docs/01-product/vision.md)

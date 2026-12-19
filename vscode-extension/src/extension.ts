@@ -71,7 +71,7 @@ async function scanFile(uri: vscode.Uri, collection: vscode.DiagnosticCollection
       path.resolve(path.dirname(uri.fsPath), finding.path) === path.resolve(uri.fsPath)
     );
     collection.delete(uri);
-    applyFindings(fileFindings, workspace.uri.fsPath, collection, uri.fsPath);
+    applyFindings(fileFindings, path.dirname(uri.fsPath), collection, uri.fsPath);
     output.appendLine(`Scanned ${path.relative(workspace.uri.fsPath, uri.fsPath)}: ${fileFindings.length} finding(s).`);
   } catch (error) {
     output.appendLine(`Scan failed for ${uri.fsPath}: ${errorMessage(error)}`);
