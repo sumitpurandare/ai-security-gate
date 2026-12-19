@@ -21,8 +21,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Apply compatible dependency security updates
-        run: npm audit fix
       - name: Fail on remaining high or critical dependency vulnerabilities
         run: npm audit --audit-level=high
       - run: npm test
