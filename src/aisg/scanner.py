@@ -9,6 +9,8 @@ from typing import Any
 
 import yaml
 
+from aisg.secrets import scan_secrets
+
 SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md"}
 MAX_FILE_BYTES = 1_000_000
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg"}
@@ -155,6 +157,7 @@ def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
             findings.append(_finding("AISG-MCP-UNPINNED", "medium", "low", relative, "Possible MCP server reference to a mutable tag or branch.", "Pin the server package or container to an immutable version or digest.", number))
     if path.suffix.lower() == ".py":
         findings.extend(_framework_tool_findings(relative, text))
+    findings.extend(scan_secrets(relative, text))
     unique = {}
     for item in findings:
         unique[(item["rule_id"], item["line"], item["message"])] = item

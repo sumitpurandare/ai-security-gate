@@ -5,3 +5,7 @@ rules:
     action: warn
   AISG-MCP-UNPINNED:
     action: warn
+  AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC:
+    action: warn
+  AISG-SECRET-001:
+    action: warn
