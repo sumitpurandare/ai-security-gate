@@ -112,7 +112,7 @@ def test_secret_detection_redacts_api_key(tmp_path):
 
 def test_secret_detection_flags_private_key_header_and_provider_token(tmp_path):
     token = "ghp_" + "a" * 30
-    (tmp_path / "credentials.txt").write_text(f"TOKEN={token}\n-----BEGIN PRIVATE KEY-----\n", encoding="utf-8")
+    (tmp_path / "credentials.md").write_text(f"TOKEN={token}\n-----BEGIN PRIVATE KEY-----\n", encoding="utf-8")
     findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
     assert len(findings) == 2
     assert token not in str(findings)
