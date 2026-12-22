@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 ASSIGNMENT = re.compile(
-    r"""(?i)\b(?P<name>[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET_KEY|CLIENT_SECRET|PASSWORD)[A-Z0-9_]*)\b\s*[:=]\s*["']?(?P<value>[^\s"',;}]{8,})"""
+    r"""(?i)\b(?P<name>[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET_KEY|CLIENT_SECRET|PASSWORD)[A-Z0-9_]*)\b\s*[:=]\s*["']?(?P<value>[^\s"',;]{8,})"""
 )
 TOKENS = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),

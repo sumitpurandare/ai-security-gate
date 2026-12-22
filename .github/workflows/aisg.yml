@@ -22,7 +22,7 @@ jobs:
       - name: Scan repository
         run: aisg scan . --policy policies/default.yaml --format sarif --output aisg.sarif
       - name: Upload SARIF
-        if: always()
+        if: success() && hashFiles('aisg.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: aisg.sarif
