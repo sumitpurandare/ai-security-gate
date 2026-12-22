@@ -2,7 +2,7 @@
   "name": "ai-security-gate",
   "displayName": "AI Security Gate",
   "description": "Local-first security diagnostics for AI-agent projects, powered by the AISG Python scanner.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "SumitPurandare",
   "license": "MIT",
   "author": "Sumit Purandare",
@@ -21,14 +21,24 @@
     "MCP",
     "LangChain",
     "CrewAI",
-    "security scanner",
-    "DevSecOps"
+    "RAG security",
+    "prompt injection",
+    "DevSecOps",
+    "security scanner"
   ],
   "activationEvents": [
     "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "aisg.findingsView",
+          "name": "AI Security Gate Findings"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "aisg.scanWorkspace",
@@ -53,17 +63,17 @@
         "aisg.executable": {
           "type": "string",
           "default": "aisg",
-          "description": "Path or command name for the installed AISG CLI."
+          "description": "Path or command name for the installed AISG Python CLI."
         },
         "aisg.policyPath": {
           "type": "string",
           "default": "",
-          "description": "Optional policy YAML path. Relative paths are resolved from each workspace folder."
+          "description": "Optional AISG policy YAML path. Relative paths are resolved from each workspace folder."
         },
         "aisg.scanOnSave": {
           "type": "boolean",
           "default": true,
-          "description": "Scan the saved Python, YAML, JSON, TOML or Markdown file."
+          "description": "Scan supported files when saved."
         },
         "aisg.scanOnOpen": {
           "type": "boolean",
@@ -91,11 +101,12 @@
   "devDependencies": {
     "@types/node": "^20.11.0",
     "@types/vscode": "~1.85.0",
-    "@vscode/vsce": "4.1.2-15",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "^5.3.3"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/sumitpurandare/ai-security-gate.git"
-  }
+  },
+  "overrides": {}
 }

@@ -1,0 +1,28 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build
+build/
+dist/
+
+# IDE and OS
+.DS_Store
+.vscode/
+.idea/
+
+# AISG local data
+.aisg/
+*.db
+*.sqlite3
+
+# VS Code extension
+node_modules/
+out/
+*.vsix
