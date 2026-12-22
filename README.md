@@ -2,13 +2,13 @@
 
 **Developer-first security checks for AI agents in the software delivery lifecycle.**
 
-AISG is a proposed open-source, local-first tool for inspecting AI-agent repositories, evaluating policy, running controlled adversarial tests, and publishing findings in CI/CD.
+AISG is an open-source, local-first tool for inspecting AI-agent repositories, evaluating policy, and publishing findings in developer workflows.
 
-> **Status: Early MVP implemented.** The repository includes a read-only static scanner, CLI, YAML policy actions, JSON/SARIF output, initial tests, and a GitHub Actions workflow. Coverage is heuristic and intentionally limited.
+> **Status: Early MVP.** AISG includes a read-only static scanner, CLI, policy checks, JSON/SARIF output, framework-aware Python analysis, GitHub Actions integration, and a VS Code extension. Detection coverage is heuristic and intentionally limited.
 
 ## Why AISG?
 
-AI applications combine model-generated output with tools, external data, retrieval systems, and credentials. Risks include over-privileged tools, prompt injection, unsafe output handling, sensitive-data disclosure, and untrusted model or dependency sources. AISG aims to bring selected checks into developer workflows.
+AI applications combine model-generated output with tools, external data, retrieval systems, and credentials. Risks include over-privileged tools, prompt injection, unsafe output handling, sensitive-data disclosure, and untrusted model or dependency sources. AISG brings selected security checks into developer workflows.
 
 ## Current capabilities
 
@@ -17,6 +17,70 @@ AI applications combine model-generated output with tools, external data, retrie
 - Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
 - JSON and SARIF 2.1.0 reporting.
 - Local-first operation; scanned project code is not imported or executed.
+- CLI integration with GitHub Actions.
+- VS Code extension with editor diagnostics and Problems-panel findings.
+
+## Quick start
+
+**Requirements:** Python 3.10 or newer and pip.
+
+Run these commands from the repository root — the directory containing `pyproject.toml`:
+
+```bash
+git clone https://github.com/sumitpurandare/ai-security-gate.git
+cd ai-security-gate
+
+# Create and activate an isolated environment
+python3.12 -m venv .venv
+source .venv/bin/activate
+
+# Upgrade packaging tools and install AISG in editable mode
+python -m pip install --upgrade pip
+python -m pip install -e .
+
+# Verify the CLI is available
+aisg --help
+```
+
+If your system uses a different Python 3.10+ executable, replace `python3.12` with that command (for example, `python3`).
+
+**Windows PowerShell:**
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
+aisg --help
+```
+
+### Run a scan
+
+From the repository root:
+
+```bash
+aisg scan . --policy policies/default.yaml
+```
+
+To check your current location before installing, run `pwd` (macOS/Linux) or `Get-Location` (PowerShell). If pip says `pyproject.toml` or `setup.py` is missing, you are not in the AISG repository root. If `aisg` is not found after installation, activate the same virtual environment used for `python -m pip install -e .`, then open a new terminal.
+
+## VS Code extension
+
+The **AI Security Gate** extension is published on the Visual Studio Marketplace:
+
+[Install AI Security Gate for VS Code](https://marketplace.visualstudio.com/items?itemName=SumitPurandare.ai-security-gate)
+
+The extension invokes the local AISG CLI and displays its current findings in the editor and Problems panel. It requires Python 3.10+ and an AISG installation accessible to the VS Code extension host. See [vscode-extension/README.md](vscode-extension/README.md) for configuration and troubleshooting.
+
+## Development and tests
+
+```bash
+python -m pip install -e .
+python -m pip install pytest
+python -m pytest
+```
+
+For extension development, see [vscode-extension/README.md](vscode-extension/README.md).
 
 ## Planned capabilities
 
@@ -26,11 +90,7 @@ AI applications combine model-generated output with tools, external data, retrie
 - Controlled adversarial tests against an explicitly configured target.
 - Policy-driven CI/CD enforcement and enterprise reporting.
 
-Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure.
-
-## VS Code extension (early development)
-
-An initial VS Code extension implementation is available on the [`feature/vscode-extension-v0.1` branch](https://github.com/sumitpurandare/ai-security-gate/tree/feature/vscode-extension-v0.1). It invokes the local AISG CLI and displays its current findings in the editor. It is not yet published to the VS Code Marketplace; see [`vscode-extension/README.md`](vscode-extension/README.md) for local build and installation instructions.
+Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure. AISG complements, rather than replaces, established SAST, dependency, and secret-scanning tools.
 
 ## Documentation
 
