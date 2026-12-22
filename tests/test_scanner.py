@@ -134,9 +134,11 @@ def test_secret_detection_scans_env_and_config_files(tmp_path):
 
 def test_secret_detection_ignores_environment_references_and_comments(tmp_path):
     (tmp_path / ".env.example").write_text(
-        'OPENAI_API_KEY=${OPENAI_API_KEY}\\n'
-        'PASSWORD=os.getenv("APP_PASSWORD")\\n'
-        '# API_KEY=commented-out-example-secret\\n',
+        "\\n".join([
+            "OPENAI_API_KEY=${OPENAI_API_KEY}",
+            "PASSWORD=$APP_PASSWORD",
+            "# API_KEY=commented-out-example-secret",
+        ]),
         encoding="utf-8",
     )
     assert not any(f["rule_id"] == "AISG-SECRET-001" for f in scan_path(tmp_path))
