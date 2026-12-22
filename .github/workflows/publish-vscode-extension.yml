@@ -35,5 +35,23 @@ jobs:
       - name: Run tests
         run: npm test
 
+      # ADD THE DIAGNOSTIC STEP HERE
+      - name: Verify GitHub OIDC identity
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken("api://AzureADTokenExchange");
+            const payload = JSON.parse(
+              Buffer.from(token.split(".")[1], "base64url").toString()
+            );
+            console.log(JSON.stringify({
+              iss: payload.iss,
+              sub: payload.sub,
+              aud: payload.aud,
+              repository: payload.repository,
+              workflow_ref: payload.workflow_ref,
+              environment: payload.environment
+            }, null, 2));
+
       - name: Publish to Visual Studio Marketplace
         run: npx @vscode/vsce publish --oidc
