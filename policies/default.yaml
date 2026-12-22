@@ -9,3 +9,5 @@ rules:
     action: warn
   AISG-SECRET-001:
     action: warn
+  AISG-PROMPT-INJECTION-001:
+    action: warn

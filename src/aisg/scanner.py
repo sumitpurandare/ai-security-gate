@@ -10,6 +10,7 @@ from typing import Any
 import yaml
 
 from aisg.secrets import scan_secrets
+from aisg.prompt_security import scan_prompt_injection
 
 SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md", ".env", ".ini", ".cfg", ".conf", ".properties"}
 MAX_FILE_BYTES = 1_000_000
@@ -158,6 +159,7 @@ def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
     if path.suffix.lower() == ".py":
         findings.extend(_framework_tool_findings(relative, text))
     findings.extend(scan_secrets(relative, text))
+    findings.extend(scan_prompt_injection(relative, text))
     unique = {}
     for item in findings:
         unique[(item["rule_id"], item["line"], item["message"])] = item
