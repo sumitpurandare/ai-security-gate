@@ -12,3 +12,7 @@ AISG includes an initial read-only secret-detection heuristic for supported repo
 - This is not a comprehensive secret scanner. Use dedicated secret-scanning and secret-management tools too. Rotate credentials that may have been exposed; deleting a line does not remove it from Git history.
 
 Run `aisg scan . --policy policies/default.yaml` to include the rule.
+
+## Supported secret-scan files
+
+The secret heuristic also scans common environment and application configuration files: `.env`, `.env.*`, `.ini`, `.cfg`, `.conf`, and `.properties`. Environment-variable references such as `${NAME}` and common `os.getenv(...)` / `os.environ.get(...)` expressions are excluded from credential-assignment findings. Full-line comments are skipped. These filters reduce obvious false positives but do not eliminate them.

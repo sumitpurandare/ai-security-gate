@@ -11,7 +11,7 @@ import yaml
 
 from aisg.secrets import scan_secrets
 
-SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md"}
+SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md", ".env", ".ini", ".cfg", ".conf", ".properties"}
 MAX_FILE_BYTES = 1_000_000
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg"}
 SHELL_RE = re.compile(r"(?:shell|terminal|bash|powershell|command[_ -]?exec|run[_ -]?command)", re.I)
@@ -164,6 +164,10 @@ def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
     return list(unique.values())
 
 
+def _is_supported(path: Path) -> bool:
+    return path.suffix.lower() in SUPPORTED or path.name == ".env" or path.name.startswith(".env.")
+
+
 def scan_path(target: str | Path) -> list[dict[str, Any]]:
     root = Path(target).resolve()
     if not root.exists():
@@ -172,9 +176,9 @@ def scan_path(target: str | Path) -> list[dict[str, Any]]:
         candidates, base = [root], root.parent
     else:
         base = root
-        candidates = [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED and not any(part in SKIP_DIRS for part in p.parts)]
+        candidates = [p for p in root.rglob("*") if p.is_file() and _is_supported(p) and not any(part in SKIP_DIRS for part in p.parts)]
     results = []
     for candidate in candidates:
-        if candidate.suffix.lower() in SUPPORTED:
+        if _is_supported(candidate):
             results.extend(scan_file(candidate, base))
     return sorted(results, key=lambda item: (item["path"], item["line"], item["rule_id"]))
