@@ -101,3 +101,23 @@ def test_framework_tool_without_execution_primitive_is_not_flagged(tmp_path):
     )
     findings = scan_path(tmp_path)
     assert not any(f["rule_id"] == "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC" for f in findings)
+
+def test_secret_detection_redacts_api_key(tmp_path):
+    secret = "sk-proj-" + "A" * 28
+    (tmp_path / "settings.py").write_text(f'OPENAI_API_KEY = "{secret}"\n', encoding="utf-8")
+    findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
+    assert len(findings) == 1
+    assert secret not in str(findings)
+
+
+def test_secret_detection_flags_private_key_header_and_provider_token(tmp_path):
+    token = "ghp_" + "a" * 30
+    (tmp_path / "credentials.txt").write_text(f"TOKEN={token}\n-----BEGIN PRIVATE KEY-----\n", encoding="utf-8")
+    findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
+    assert len(findings) == 2
+    assert token not in str(findings)
+
+
+def test_secret_detection_ignores_common_placeholders(tmp_path):
+    (tmp_path / "example.env").write_text('OPENAI_API_KEY="your_api_key_here"\nPASSWORD="changeme"\n', encoding="utf-8")
+    assert not any(f["rule_id"] == "AISG-SECRET-001" for f in scan_path(tmp_path))
