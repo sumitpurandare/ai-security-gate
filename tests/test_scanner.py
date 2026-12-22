@@ -134,7 +134,7 @@ def test_secret_detection_scans_env_and_config_files(tmp_path):
 
 def test_secret_detection_ignores_environment_references_and_comments(tmp_path):
     (tmp_path / ".env.example").write_text(
-        "\\n".join([
+        "\n".join([
             "OPENAI_API_KEY=${OPENAI_API_KEY}",
             "PASSWORD=$APP_PASSWORD",
             "# API_KEY=commented-out-example-secret",
