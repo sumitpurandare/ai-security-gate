@@ -1,6 +1,8 @@
 # AI Security Gate for VS Code
 
-AI Security Gate (AISG) brings the existing local-first Python scanner into VS Code. Findings appear as editor diagnostics and in the Problems panel.
+AI Security Gate (AISG) brings the local-first Python scanner into VS Code. Findings appear as editor diagnostics and in the Problems panel.
+
+[Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=SumitPurandare.ai-security-gate)
 
 ## Requirements
 
@@ -8,20 +10,38 @@ AI Security Gate (AISG) brings the existing local-first Python scanner into VS C
 - Python 3.10 or newer.
 - AISG installed in an environment accessible to the VS Code extension host.
 
-Install AISG from the repository root:
+## Install the AISG CLI
+
+Clone the repository and run the following commands from the repository root — the directory containing `pyproject.toml`:
 
 ```bash
-python -m venv .venv
+git clone https://github.com/sumitpurandare/ai-security-gate.git
+cd ai-security-gate
+python3.12 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -e .
+aisg --help
 ```
 
-On Windows PowerShell, activate with `.venv\\Scripts\\Activate.ps1`.
+Use your available Python 3.10+ executable in place of `python3.12` if needed.
+
+On Windows PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
+aisg --help
+```
+
+If pip reports that `setup.py`, `setup.cfg`, or `pyproject.toml` cannot be found, check that your terminal is in the repository root with `pwd` (macOS/Linux) or `Get-Location` (PowerShell). Do not run the editable install from your home directory.
 
 ## Use
 
 1. Open an AI-agent project folder in VS Code.
-2. Ensure the AISG environment is active or configure the executable path.
+2. Ensure the AISG environment is available to the VS Code extension host, or configure the executable path below.
 3. Run **AISG: Scan Workspace** from the Command Palette.
 4. Review findings in the editor and Problems panel.
 
@@ -41,7 +61,19 @@ By default, supported files are scanned when saved. Disable this with `aisg.scan
 - `aisg.scanOnOpen`: Scan supported files on open (default false).
 - `aisg.scanTimeoutSeconds`: Per-scan timeout, 5–300 seconds (default 60).
 
-If VS Code cannot find the CLI inside a virtual environment, set `aisg.executable` to its full path, e.g. `.venv/bin/aisg` on macOS/Linux or `.venv\\Scripts\\aisg.exe` on Windows.
+If VS Code cannot find the CLI inside a virtual environment, set `aisg.executable` to its full path. For example, on macOS/Linux:
+
+```text
+/absolute/path/to/ai-security-gate/.venv/bin/aisg
+```
+
+On Windows:
+
+```text
+C:\\absolute\\path\\to\\ai-security-gate\\.venv\\Scripts\\aisg.exe
+```
+
+To verify the executable in the active terminal, run `which aisg` on macOS/Linux or `Get-Command aisg` in PowerShell. If the CLI is not found, activate the environment where you installed AISG, or configure the absolute path in the setting.
 
 ## Privacy and safety
 
@@ -55,7 +87,7 @@ If VS Code cannot find the CLI inside a virtual environment, set `aisg.executabl
 
 Developed by **Sumit Purandare**.
 
-For any questions, suggestions, or support, contact [it.sumit@outlook.com](mailto:it.sumit@outlook.com).
+For questions, suggestions, or support, contact [it.sumit@outlook.com](mailto:it.sumit@outlook.com).
 
 ## Build and package
 
@@ -68,8 +100,6 @@ npx @vscode/vsce package
 ```
 
 This produces an installable `.vsix` file. To install locally, use **Extensions: Install from VSIX...** in VS Code.
-
-Marketplace publication requires a registered publisher matching the `publisher` field in `package.json`. The initial publisher ID is `aisecuritygate`; confirm it is available and registered before publishing.
 
 ## Current limitations
 
