@@ -121,3 +121,24 @@ def test_secret_detection_flags_private_key_header_and_provider_token(tmp_path):
 def test_secret_detection_ignores_common_placeholders(tmp_path):
     (tmp_path / "example.env").write_text('OPENAI_API_KEY="your_api_key_here"\nPASSWORD="changeme"\n', encoding="utf-8")
     assert not any(f["rule_id"] == "AISG-SECRET-001" for f in scan_path(tmp_path))
+
+
+def test_secret_detection_scans_env_and_config_files(tmp_path):
+    (tmp_path / ".env").write_text('SERVICE_API_KEY="live-secret-value-123"\\n', encoding="utf-8")
+    (tmp_path / "settings.ini").write_text('client_secret = live-client-secret-456\\n', encoding="utf-8")
+    findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
+    assert {f["path"] for f in findings} == {".env", "settings.ini"}
+    assert "live-secret-value-123" not in str(findings)
+    assert "live-client-secret-456" not in str(findings)
+
+
+def test_secret_detection_ignores_environment_references_and_comments(tmp_path):
+    (tmp_path / ".env.example").write_text(
+        "\n".join([
+            "OPENAI_API_KEY=${OPENAI_API_KEY}",
+            "PASSWORD=$APP_PASSWORD",
+            "# API_KEY=commented-out-example-secret",
+        ]),
+        encoding="utf-8",
+    )
+    assert not any(f["rule_id"] == "AISG-SECRET-001" for f in scan_path(tmp_path))
