@@ -127,6 +127,60 @@ def _framework_tool_findings(path: Path, text: str) -> list[dict[str, Any]]:
     return findings
 
 
+
+def _python_dangerous_exec_findings(path: Path, text: str) -> list[dict[str, Any]]:
+    """Flag high-risk Python execution primitives regardless of framework decorators."""
+    try:
+        tree = ast.parse(text, filename=path.as_posix())
+    except (SyntaxError, ValueError, TypeError):
+        return []
+
+    module_aliases: dict[str, str] = {}
+    direct_aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for item in node.names:
+                module_aliases[item.asname or item.name.split(".")[0]] = item.name
+        elif isinstance(node, ast.ImportFrom) and node.module == "subprocess":
+            for item in node.names:
+                direct_aliases[item.asname or item.name] = item.name
+
+    findings = []
+    for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
+        name = _dotted_name(call.func)
+        dangerous_name = None
+        if isinstance(call.func, ast.Name):
+            if call.func.id in {"eval", "exec"}:
+                dangerous_name = call.func.id
+            elif call.func.id in direct_aliases and direct_aliases[call.func.id] in _EXECUTABLE_CALLS:
+                dangerous_name = f"subprocess.{direct_aliases[call.func.id]}"
+        elif name:
+            module, _, member = name.partition(".")
+            imported_module = module_aliases.get(module, module)
+            if imported_module == "os" and member in {"system", "popen"}:
+                dangerous_name = f"os.{member}"
+            elif imported_module == "subprocess" and member.split(".")[0] in _EXECUTABLE_CALLS:
+                shell_enabled = any(
+                    keyword.arg == "shell"
+                    and isinstance(keyword.value, ast.Constant)
+                    and keyword.value.value is True
+                    for keyword in call.keywords
+                )
+                if shell_enabled:
+                    dangerous_name = f"subprocess.{member.split('.')[0]}(shell=True)"
+        if dangerous_name:
+            findings.append(_finding(
+                "AISG-PYTHON-DANGEROUS-EXEC",
+                "high",
+                "high",
+                path,
+                f"Python code calls high-risk execution primitive {dangerous_name}.",
+                "Avoid executing untrusted or user-controlled input. Replace shell execution with a narrow allowlisted operation, pass validated argument arrays, and isolate any required process.",
+                getattr(call, "lineno", 1),
+            ))
+    return findings
+
+
 def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
     findings = []
     try:
@@ -158,6 +212,7 @@ def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
             findings.append(_finding("AISG-MCP-UNPINNED", "medium", "low", relative, "Possible MCP server reference to a mutable tag or branch.", "Pin the server package or container to an immutable version or digest.", number))
     if path.suffix.lower() == ".py":
         findings.extend(_framework_tool_findings(relative, text))
+        findings.extend(_python_dangerous_exec_findings(relative, text))
     findings.extend(scan_secrets(relative, text))
     findings.extend(scan_prompt_injection(relative, text))
     unique = {}
