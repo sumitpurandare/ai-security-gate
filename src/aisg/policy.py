@@ -1,7 +1,7 @@
 """Strict, safe YAML policy loading and finding actions."""
 from pathlib import Path
 import yaml
-DEFAULT_POLICY = {"version": 1, "rules": {"AISG-TOOL-UNSCOPED-SHELL": {"action": "warn"}, "AISG-MCP-UNPINNED": {"action": "warn"}, "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC": {"action": "warn"}, "AISG-SECRET-001": {"action": "warn"}}}
+DEFAULT_POLICY = {"version": 1, "rules": {"AISG-TOOL-UNSCOPED-SHELL": {"action": "warn"}, "AISG-MCP-UNPINNED": {"action": "warn"}, "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC": {"action": "warn"}, "AISG-SECRET-001": {"action": "warn"}, "AISG-PYTHON-DANGEROUS-EXEC": {"action": "warn"}}}
 
 def load_policy(path: str | None) -> dict:
     if path is None:
