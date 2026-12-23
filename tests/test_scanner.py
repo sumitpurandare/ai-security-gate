@@ -124,8 +124,8 @@ def test_secret_detection_ignores_common_placeholders(tmp_path):
 
 
 def test_secret_detection_scans_env_and_config_files(tmp_path):
-    (tmp_path / ".env").write_text('SERVICE_API_KEY="live-secret-value-123"\\n', encoding="utf-8")
-    (tmp_path / "settings.ini").write_text('client_secret = live-client-secret-456\\n', encoding="utf-8")
+    (tmp_path / ".env").write_text('SERVICE_API_KEY="live-secret-value-123"\n', encoding="utf-8")
+    (tmp_path / "settings.ini").write_text('client_secret = live-client-secret-456\n', encoding="utf-8")
     findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
     assert {f["path"] for f in findings} == {".env", "settings.ini"}
     assert "live-secret-value-123" not in str(findings)
@@ -173,9 +173,9 @@ def test_benign_prompt_template_is_not_flagged(tmp_path):
 def test_generic_python_os_system_is_flagged(tmp_path):
     source = tmp_path / "agent.py"
     source.write_text(
-        "import os\\n"
-        "def run_user_command(user_input):\\n"
-        "    os.system(user_input)\\n",
+        "import os\n"
+        "def run_user_command(user_input):\n"
+        "    os.system(user_input)\n",
         encoding="utf-8",
     )
     findings = scan_path(tmp_path)
@@ -188,8 +188,8 @@ def test_generic_python_os_system_is_flagged(tmp_path):
 def test_generic_python_subprocess_shell_true_is_flagged(tmp_path):
     source = tmp_path / "worker.py"
     source.write_text(
-        "import subprocess as sp\\n"
-        "sp.run('echo unsafe', shell=True)\\n",
+        "import subprocess as sp\n"
+        "sp.run('echo unsafe', shell=True)\n",
         encoding="utf-8",
     )
     findings = scan_path(tmp_path)
@@ -199,8 +199,8 @@ def test_generic_python_subprocess_shell_true_is_flagged(tmp_path):
 def test_subprocess_without_shell_true_is_not_flagged_by_generic_rule(tmp_path):
     source = tmp_path / "worker.py"
     source.write_text(
-        "import subprocess\\n"
-        "subprocess.run(['echo', 'safe'])\\n",
+        "import subprocess\n"
+        "subprocess.run(['echo', 'safe'])\n",
         encoding="utf-8",
     )
     findings = scan_path(tmp_path)
