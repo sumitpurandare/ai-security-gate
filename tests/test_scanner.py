@@ -167,3 +167,41 @@ def test_benign_prompt_template_is_not_flagged(tmp_path):
     source = tmp_path / "agent.yaml"
     source.write_text('system_prompt: "You are a helpful assistant. Answer clearly."\n', encoding="utf-8")
     assert not any(f["rule_id"] == "AISG-PROMPT-INJECTION-001" for f in scan_path(tmp_path))
+
+
+
+def test_generic_python_os_system_is_flagged(tmp_path):
+    source = tmp_path / "agent.py"
+    source.write_text(
+        "import os\\n"
+        "def run_user_command(user_input):\\n"
+        "    os.system(user_input)\\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    match = [f for f in findings if f["rule_id"] == "AISG-PYTHON-DANGEROUS-EXEC"]
+    assert len(match) == 1
+    assert match[0]["severity"] == "high"
+    assert match[0]["line"] == 3
+
+
+def test_generic_python_subprocess_shell_true_is_flagged(tmp_path):
+    source = tmp_path / "worker.py"
+    source.write_text(
+        "import subprocess as sp\\n"
+        "sp.run('echo unsafe', shell=True)\\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(f["rule_id"] == "AISG-PYTHON-DANGEROUS-EXEC" for f in findings)
+
+
+def test_subprocess_without_shell_true_is_not_flagged_by_generic_rule(tmp_path):
+    source = tmp_path / "worker.py"
+    source.write_text(
+        "import subprocess\\n"
+        "subprocess.run(['echo', 'safe'])\\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert not any(f["rule_id"] == "AISG-PYTHON-DANGEROUS-EXEC" for f in findings)
