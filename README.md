@@ -15,7 +15,7 @@ AI applications combine model-generated output with tools, external data, retrie
 - Static inspection of YAML, JSON, TOML, Python, and Markdown files.
 - Policy-based checks for broadly enabled shell declarations and mutable MCP references.
 - Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
-- Initial RAG security checks for unsafe deserialization and likely unscoped tenant/user retrieval patterns.
+- Initial RAG security checks for unsafe deserialization, likely unscoped tenant/user retrieval, retrieved content in system prompts, and explicit remote model code execution.
 - JSON and SARIF 2.1.0 reporting.
 - Local-first operation; scanned project code is not imported or executed.
 - Reusable GitHub Actions composite action with policy/severity gates, job summaries, and SARIF upload to GitHub Code Scanning.
