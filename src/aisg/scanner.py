@@ -237,7 +237,13 @@ def scan_path(target: str | Path) -> list[dict[str, Any]]:
         candidates, base = [root], root.parent
     else:
         base = root
-        candidates = [p for p in root.rglob("*") if p.is_file() and _is_supported(p) and not any(part in SKIP_DIRS for part in p.parts)]
+        candidates = [
+            p for p in root.rglob("*")
+            if p.is_file()
+            and _is_supported(p)
+            and not any(part in SKIP_DIRS for part in p.parts)
+            and "benchmarks" not in p.relative_to(root).parts
+        ]
     results = []
     for candidate in candidates:
         if _is_supported(candidate):
