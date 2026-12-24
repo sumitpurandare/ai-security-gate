@@ -15,6 +15,7 @@ AI applications combine model-generated output with tools, external data, retrie
 - Static inspection of YAML, JSON, TOML, Python, and Markdown files.
 - Policy-based checks for broadly enabled shell declarations and mutable MCP references.
 - Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
+- Initial RAG security checks for unsafe deserialization and likely unscoped tenant/user retrieval patterns.
 - JSON and SARIF 2.1.0 reporting.
 - Local-first operation; scanned project code is not imported or executed.
 - Reusable GitHub Actions composite action with policy/severity gates, job summaries, and SARIF upload to GitHub Code Scanning.
@@ -106,7 +107,7 @@ For extension development, see [vscode-extension/README.md](vscode-extension/REA
 
 - Secret scanning and selected unsafe LLM-output execution pattern checks.
 - Broader framework and agent configuration coverage.
-- RAG ingestion and prompt-injection safeguards.
+- Broader RAG ingestion, retrieval authorization, and prompt-injection safeguards.
 - Controlled adversarial tests against an explicitly configured target.
 - GitLab CI integration, PR annotations, baseline/delta scanning, and enterprise reporting.
 
@@ -127,6 +128,7 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 - [Development guide](docs/04-development/development-guide.md)
 - [Testing strategy](docs/04-development/testing-strategy.md)
 - [Framework-aware checks](docs/04-development/framework-support.md)
+- [RAG security checks](docs/04-development/rag-security.md)
 - [Architecture decision records](docs/05-decisions/README.md)
 
 ## Principles
