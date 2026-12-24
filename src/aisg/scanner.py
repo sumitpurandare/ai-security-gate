@@ -14,7 +14,7 @@ from aisg.prompt_security import scan_prompt_injection
 
 SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md", ".env", ".ini", ".cfg", ".conf", ".properties"}
 MAX_FILE_BYTES = 1_000_000
-SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg"}
+SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg", "build", "dist"}
 SHELL_RE = re.compile(r"(?:shell|terminal|bash|powershell|command[_ -]?exec|run[_ -]?command)", re.I)
 BROAD_RE = re.compile(r"(?:\*|all|unrestricted|full[_ -]?access|allow[_ -]?all)", re.I)
 MCP_KEY_RE = re.compile(r"mcpServers|mcp_servers|mcp-servers", re.I)
