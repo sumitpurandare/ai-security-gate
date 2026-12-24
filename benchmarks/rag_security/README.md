@@ -20,7 +20,7 @@ python -m pytest tests/test_rag_benchmark.py -q
 | `vulnerable/rag_app.py` | `AISG-RAG-REMOTE-CODE-EXECUTION` |
 | `secure/rag_app.py` | No RAG findings |
 
-The benchmark asserts expected detections and absence of findings in the safer fixture. It reports corpus-level precision and recall using the declared fixture labels. The score is a regression signal for this small corpus, not a claim about real-world detection accuracy.
+The benchmark asserts expected detections and absence of findings in the safer fixture. It reports corpus-level precision and recall using the declared fixture labels. The top-level `benchmarks/` directory is excluded from ordinary scans so intentionally vulnerable fixtures do not fail a repository's own CI gate; benchmark tests scan these fixtures explicitly. The score is a regression signal for this small corpus, not a claim about real-world detection accuracy.
 
 ## Safety and limitations
 
