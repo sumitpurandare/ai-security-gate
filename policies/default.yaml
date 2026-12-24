@@ -15,3 +15,4 @@ rules:
     action: warn
   AISG-RAG-UNSCOPED-RETRIEVAL:
     action: warn
+  AISG-RAG-UNTRUSTED-SYSTEM-CONTEXT:\n    action: warn\n  AISG-RAG-REMOTE-CODE-EXECUTION:\n    action: warn\n
