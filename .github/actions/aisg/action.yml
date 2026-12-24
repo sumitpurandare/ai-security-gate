@@ -124,6 +124,16 @@ runs:
                 summary.append(f"| {str(item.get('severity', 'unknown')).upper()} | {item.get('rule_id', '?')} | {location} | {message} |")
         else:
             summary.append("No findings detected.")
+        print("AISG scan summary:")
+        print(f"Findings: {len(findings)}; policy-blocked: {blocked}")
+        for item in findings:
+            location = f"{item.get('path', '?')}:{item.get('line', '?')}"
+            print(
+                f"- {str(item.get('severity', 'unknown')).upper()} "
+                f"{item.get('rule_id', '?')} [{item.get('policy_action', 'unknown')}] "
+                f"{location}"
+            )
+
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
             handle.write("\n".join(summary) + "\n")
 
