@@ -221,7 +221,9 @@ def _remote_code_loading(path: Path, tree: ast.AST) -> list[dict[str, Any]]:
                 "Keep trust_remote_code disabled unless the model repository has been reviewed and pinned to a trusted immutable revision. Run any required custom code in an isolated environment.",
             ))
     return findings
-\n\ndef scan_rag_security(path: Path, text: str) -> list[dict[str, Any]]:
+
+
+def scan_rag_security(path: Path, text: str) -> list[dict[str, Any]]:
     """Return conservative RAG security findings using AST-only inspection."""
     try:
         tree = ast.parse(text, filename=path.as_posix())
