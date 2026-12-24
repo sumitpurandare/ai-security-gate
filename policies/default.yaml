@@ -11,3 +11,7 @@ rules:
     action: warn
   AISG-PROMPT-INJECTION-001:
     action: warn
+  AISG-RAG-UNSAFE-DESERIALIZATION:
+    action: warn
+  AISG-RAG-UNSCOPED-RETRIEVAL:
+    action: warn
