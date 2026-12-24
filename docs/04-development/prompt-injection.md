@@ -1,6 +1,6 @@
 # Prompt-injection pattern checks (early heuristic)
 
-AISG includes an initial static check for explicit instruction-override language in files that appear to define prompts or agent instructions. It looks for patterns such as requests to ignore prior instructions or disclose hidden system prompts.
+AISG includes an initial static check for explicit instruction-override language in files that appear to define prompts or agent instructions. It looks for explicit instruction-override language and attempts to obtain privileged prompt content.
 
 Rule: \`AISG-PROMPT-INJECTION-001\` (default action: \`warn\`).
 
