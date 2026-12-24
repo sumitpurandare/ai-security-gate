@@ -1,0 +1,151 @@
+name: "AI Security Gate"
+description: "Run the AISG static security scanner, publish SARIF to GitHub Code Scanning, and enforce a severity threshold."
+inputs:
+  path:
+    description: "File or directory to scan, relative to the workspace."
+    required: false
+    default: "."
+  policy:
+    description: "Optional AISG YAML policy path, relative to the workspace."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version used to run AISG."
+    required: false
+    default: "3.12"
+  fail-on:
+    description: "Fail when findings at or above this severity exist: none, critical, or high."
+    required: false
+    default: "high"
+  fail-on-policy-block:
+    description: "Fail when any finding has policy_action=block."
+    required: false
+    default: "true"
+outputs:
+  findings-count:
+    description: "Number of findings in the JSON report."
+    value: ${{ steps.scan.outputs.findings-count }}
+  sarif-file:
+    description: "Absolute path to the generated SARIF report."
+    value: ${{ steps.scan.outputs.sarif-file }}
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install AISG from this action revision
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install "${GITHUB_ACTION_PATH}/../../.."
+
+    - name: Scan repository
+      id: scan
+      shell: bash
+      env:
+        AISG_PATH: ${{ inputs.path }}
+        AISG_POLICY: ${{ inputs.policy }}
+        AISG_FAIL_ON: ${{ inputs.fail-on }}
+        AISG_FAIL_ON_POLICY_BLOCK: ${{ inputs.fail-on-policy-block }}
+      run: |
+        set -euo pipefail
+        case "$AISG_FAIL_ON" in
+          none|critical|high) ;;
+          *) echo "::error::fail-on must be none, critical, or high"; exit 2 ;;
+        esac
+        case "$AISG_FAIL_ON_POLICY_BLOCK" in
+          true|false) ;;
+          *) echo "::error::fail-on-policy-block must be true or false"; exit 2 ;;
+        esac
+
+        json_file="$RUNNER_TEMP/aisg-results.json"
+        sarif_file="$RUNNER_TEMP/aisg-results.sarif"
+        policy_args=()
+        if [[ -n "$AISG_POLICY" ]]; then
+          policy_args=(--policy "$AISG_POLICY")
+        fi
+
+        set +e
+        aisg scan "$AISG_PATH" "${policy_args[@]}" --format json --output "$json_file"
+        scan_exit=$?
+        aisg scan "$AISG_PATH" "${policy_args[@]}" --format sarif --output "$sarif_file"
+        sarif_exit=$?
+        set -e
+
+        if [[ ! -s "$json_file" || ! -s "$sarif_file" ]]; then
+          echo "::error::AISG did not produce both JSON and SARIF reports (JSON exit: $scan_exit, SARIF exit: $sarif_exit)."
+          exit 2
+        fi
+
+        python - "$json_file" "$AISG_FAIL_ON" "$AISG_FAIL_ON_POLICY_BLOCK" "$scan_exit" "$sarif_file" <<'PY'
+        import json
+        import os
+        import sys
+
+        report_path, fail_on, fail_on_block, scan_exit, sarif_path = sys.argv[1:]
+        with open(report_path, encoding="utf-8") as handle:
+            report = json.load(handle)
+        findings = report.get("findings")
+        if not isinstance(findings, list):
+            raise SystemExit("AISG JSON report does not contain a findings array.")
+
+        rank = {"low": 1, "medium": 2, "high": 3, "critical": 4}
+        threshold = {"none": 5, "critical": 4, "high": 3}[fail_on]
+        counts = {level: 0 for level in ("critical", "high", "medium", "low")}
+        blocked = 0
+        for finding in findings:
+            severity = str(finding.get("severity", "unknown")).lower()
+            if severity in counts:
+                counts[severity] += 1
+            if finding.get("policy_action") == "block":
+                blocked += 1
+
+        severity_failure = any(rank.get(str(f.get("severity", "")).lower(), 0) >= threshold for f in findings)
+        policy_failure = fail_on_block == "true" and blocked > 0
+        should_fail = severity_failure or policy_failure
+
+        summary = [
+            "## AI Security Gate",
+            "",
+            f"- **Findings:** {len(findings)}",
+            f"- **Critical:** {counts['critical']} · **High:** {counts['high']} · **Medium:** {counts['medium']} · **Low:** {counts['low']}",
+            f"- **Policy-blocked:** {blocked}",
+            f"- **Fail threshold:** {fail_on}",
+            "",
+        ]
+        if findings:
+            summary += ["| Severity | Rule | Location | Finding |", "|---|---|---|---|"]
+            for item in findings:
+                location = f"{item.get('path', '?')}:{item.get('line', '?')}"
+                message = str(item.get("message", "")).replace("|", "\\|").replace("\n", " ")
+                summary.append(f"| {str(item.get('severity', 'unknown')).upper()} | {item.get('rule_id', '?')} | {location} | {message} |")
+        else:
+            summary.append("No findings detected.")
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+            handle.write("\n".join(summary) + "\n")
+
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+            handle.write(f"findings-count={len(findings)}\n")
+            handle.write(f"sarif-file={sarif_path}\n")
+
+        if should_fail:
+            print("::error::AISG policy gate failed. Review the findings and policy summary above.")
+            raise SystemExit(1)
+        PY
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: ${{ always() && steps.scan.outputs.sarif-file != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+        category: aisg
+
+    - name: Enforce AISG result
+      if: ${{ always() && steps.scan.outcome == 'failure' }}
+      shell: bash
+      run: |
+        echo "::error::AISG scan failed or the configured security gate was not met."
+        exit 1
