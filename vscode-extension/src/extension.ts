@@ -66,12 +66,18 @@ async function scanWorkspace(collection: vscode.DiagnosticCollection, output: vs
   }, async () => {
     collection.clear();
     let total = 0;
+    const allFindings: AisgFinding[] = [];
 
     for (const folder of folders) {
       try {
         const findings = await runScan(folder.uri.fsPath, folder.uri.fsPath);
         const accepted = applyFindings(findings, folder.uri.fsPath, collection);
-        findingsView?.setFindings(findings);
+        allFindings.push(...findings.map((finding) => ({
+          ...finding,
+          path: path.isAbsolute(finding.path)
+            ? path.resolve(finding.path)
+            : path.resolve(folder.uri.fsPath, finding.path)
+        })));
         total += accepted;
         output.appendLine(`Scanned ${folder.name}: ${accepted} finding(s) accepted.`);
       } catch (error) {
@@ -80,7 +86,8 @@ async function scanWorkspace(collection: vscode.DiagnosticCollection, output: vs
       }
     }
 
-    void vscode.window.showInformationMessage(`AISG workspace scan complete: ${total} finding(s).`);
+    findingsView?.setFindings(allFindings);
+    void vscode.window.showInformationMessage(`AISG workspace scan complete: ${total} finding(s) across ${folders.length} folder(s).`);
   });
 }
 
@@ -97,7 +104,12 @@ async function scanFile(uri: vscode.Uri, collection: vscode.DiagnosticCollection
 
     collection.delete(uri);
     const accepted = applyFindings(fileFindings, workspace.uri.fsPath, collection, uri.fsPath);
-    findingsView?.setFindings(fileFindings);
+    findingsView?.setFindings(fileFindings.map((finding) => ({
+      ...finding,
+      path: path.isAbsolute(finding.path)
+        ? path.resolve(finding.path)
+        : path.resolve(workspace.uri.fsPath, finding.path)
+    })));
     output.appendLine(`Scanned ${path.relative(workspace.uri.fsPath, uri.fsPath)}: ${accepted} finding(s) accepted.`);
   } catch (error) {
     output.appendLine(`Scan failed for ${uri.fsPath}: ${errorMessage(error)}`);
