@@ -139,10 +139,83 @@ def _unscoped_retrieval(path: Path, tree: ast.AST, text: str) -> list[dict[str, 
     return findings
 
 
-def scan_rag_security(path: Path, text: str) -> list[dict[str, Any]]:
+
+
+_CONTEXT_NAMES = {"context", "docs", "documents", "retrieved_docs", "retrieved_documents", "chunks"}
+_MODEL_LOAD_METHODS = {"from_pretrained", "from_config"}
+
+
+def _context_names(node: ast.AST) -> set[str]:
+    return {
+        child.id.lower()
+        for child in ast.walk(node)
+        if isinstance(child, ast.Name) and child.id.lower() in _CONTEXT_NAMES
+    }
+
+
+def _untrusted_system_context(path: Path, tree: ast.AST) -> list[dict[str, Any]]:
+    findings = []
+    for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
+        name = _dotted_name(call.func) or ""
+        if name.endswith("SystemMessage") or name.endswith("SystemMessagePromptTemplate.from_template"):
+            candidates = [keyword.value for keyword in call.keywords if keyword.arg in {"content", "template"}]
+            if not candidates and call.args:
+                candidates = [call.args[0]]
+            for candidate in candidates:
+                names = _context_names(candidate)
+                if names:
+                    findings.append(_finding(
+                        "AISG-RAG-UNTRUSTED-SYSTEM-CONTEXT",
+                        "high",
+                        "medium",
+                        path,
+                        getattr(call, "lineno", 1),
+                        "Retrieved document/context data appears to be inserted directly into a system-level message.",
+                        "Keep retrieved content in a clearly delimited untrusted-data section or a lower-trust message. Do not let retrieved text override system/developer instructions, and test with adversarial documents.",
+                    ))
+                    break
+        if name.endswith("ChatPromptTemplate.from_messages") and call.args:
+            for item in ast.walk(call.args[0]):
+                if not isinstance(item, (ast.Tuple, ast.List)) or len(item.elts) < 2:
+                    continue
+                role, template = item.elts[0], item.elts[1]
+                if not (isinstance(role, ast.Constant) and str(role.value).lower() in {"system", "developer"}):
+                    continue
+                if _context_names(template):
+                    findings.append(_finding(
+                        "AISG-RAG-UNTRUSTED-SYSTEM-CONTEXT",
+                        "high",
+                        "medium",
+                        path,
+                        getattr(item, "lineno", getattr(call, "lineno", 1)),
+                        "Retrieved document/context data appears in a system/developer prompt template.",
+                        "Keep retrieved content in a clearly delimited untrusted-data section or a lower-trust message. Do not let retrieved text override system/developer instructions, and test with adversarial documents.",
+                    ))
+                    break
+    return findings
+
+
+def _remote_code_loading(path: Path, tree: ast.AST) -> list[dict[str, Any]]:
+    findings = []
+    for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
+        name = _dotted_name(call.func) or ""
+        if not any(name.endswith("." + method) for method in _MODEL_LOAD_METHODS):
+            continue
+        if _has_true_keyword(call, "trust_remote_code"):
+            findings.append(_finding(
+                "AISG-RAG-REMOTE-CODE-EXECUTION",
+                "high",
+                "high",
+                path,
+                getattr(call, "lineno", 1),
+                "Model or tokenizer loading enables trust_remote_code=True, which may execute repository-provided code.",
+                "Keep trust_remote_code disabled unless the model repository has been reviewed and pinned to a trusted immutable revision. Run any required custom code in an isolated environment.",
+            ))
+    return findings
+\n\ndef scan_rag_security(path: Path, text: str) -> list[dict[str, Any]]:
     """Return conservative RAG security findings using AST-only inspection."""
     try:
         tree = ast.parse(text, filename=path.as_posix())
     except (SyntaxError, ValueError, TypeError):
         return []
-    return _unsafe_deserialization(path, tree) + _unscoped_retrieval(path, tree, text)
+    return (\n        _unsafe_deserialization(path, tree)\n        + _unscoped_retrieval(path, tree, text)\n        + _untrusted_system_context(path, tree)\n        + _remote_code_loading(path, tree)\n    )
