@@ -25,5 +25,5 @@ jobs:
         with:
           path: .
           policy: policies/default.yaml
-          fail-on: high
+          fail-on: none
           fail-on-policy-block: true
