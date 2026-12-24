@@ -5,6 +5,7 @@ These checks inspect Python syntax only. They never import or execute scanned co
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 from typing import Any
 
@@ -146,11 +147,19 @@ _MODEL_LOAD_METHODS = {"from_pretrained", "from_config"}
 
 
 def _context_names(node: ast.AST) -> set[str]:
-    return {
+    found = {
         child.id.lower()
         for child in ast.walk(node)
         if isinstance(child, ast.Name) and child.id.lower() in _CONTEXT_NAMES
     }
+    for child in ast.walk(node):
+        if isinstance(child, ast.Constant) and isinstance(child.value, str):
+            found.update(
+                name.lower()
+                for name in re.findall(r"\\{\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\}", child.value)
+                if name.lower() in _CONTEXT_NAMES
+            )
+    return found
 
 
 def _untrusted_system_context(path: Path, tree: ast.AST) -> list[dict[str, Any]]:
