@@ -17,7 +17,7 @@ AI applications combine model-generated output with tools, external data, retrie
 - Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
 - JSON and SARIF 2.1.0 reporting.
 - Local-first operation; scanned project code is not imported or executed.
-- CLI integration with GitHub Actions.
+- Reusable GitHub Actions composite action with policy/severity gates, job summaries, and SARIF upload to GitHub Code Scanning.
 - VS Code extension with editor diagnostics and Problems-panel findings.
 
 ## Quick start
@@ -64,6 +64,26 @@ aisg scan . --policy policies/default.yaml
 
 To check your current location before installing, run `pwd` (macOS/Linux) or `Get-Location` (PowerShell). If pip says `pyproject.toml` or `setup.py` is missing, you are not in the AISG repository root. If `aisg` is not found after installation, activate the same virtual environment used for `python -m pip install -e .`, then open a new terminal.
 
+## GitHub Actions integration
+
+Use the reusable action in your repository workflow:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+
+steps:
+  - uses: actions/checkout@v4
+  - uses: sumitpurandare/ai-security-gate/.github/actions/aisg@main
+    with:
+      path: .
+      policy: policies/default.yaml
+      fail-on: high
+```
+
+The action supports `none`, `critical`, and `high` severity thresholds, policy-block enforcement, a Markdown job summary, and SARIF upload. See [GitHub Actions integration](docs/github-actions.md) for inputs, outputs, permissions, and security notes. Pin a reviewed release tag or commit SHA for production workflows.
+
 ## VS Code extension
 
 The **AI Security Gate** extension is published on the Visual Studio Marketplace:
@@ -88,7 +108,7 @@ For extension development, see [vscode-extension/README.md](vscode-extension/REA
 - Broader framework and agent configuration coverage.
 - RAG ingestion and prompt-injection safeguards.
 - Controlled adversarial tests against an explicitly configured target.
-- Policy-driven CI/CD enforcement and enterprise reporting.
+- GitLab CI integration, PR annotations, baseline/delta scanning, and enterprise reporting.
 
 Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure. AISG complements, rather than replaces, established SAST, dependency, and secret-scanning tools.
 
