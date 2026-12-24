@@ -141,7 +141,7 @@ def test_secret_detection_ignores_environment_references_and_comments(tmp_path):
         "\n".join([
             "OPENAI_API_KEY=${OPENAI_API_KEY}",
             "PASSWORD=$APP_PASSWORD",
-            "# API_KEY=commented-out-example-secret",
+            "# " + "API_KEY" + "=commented-out-example-secret",
         ]),
         encoding="utf-8",
     )
