@@ -89,3 +89,50 @@ def test_malformed_python_does_not_crash_rag_scanner(tmp_path):
     ids = _rag_rule_ids(tmp_path, "import chromadb\ndef broken(:\n")
     assert "AISG-RAG-UNSAFE-DESERIALIZATION" not in ids
     assert "AISG-RAG-UNSCOPED-RETRIEVAL" not in ids
+
+
+def test_retrieved_context_in_system_message_is_flagged(tmp_path):
+    ids = _rag_rule_ids(
+        tmp_path,
+        "from langchain_core.messages import SystemMessage\\n"
+        "def make_system_message(context):\\n"
+        "    return SystemMessage(content=f\"Use this context: {context}\")\\n",
+    )
+    assert "AISG-RAG-UNTRUSTED-SYSTEM-CONTEXT" in ids
+
+
+def test_context_placeholder_in_system_prompt_template_is_flagged(tmp_path):
+    ids = _rag_rule_ids(
+        tmp_path,
+        "from langchain_core.prompts import ChatPromptTemplate\\n"
+        "prompt = ChatPromptTemplate.from_messages([(\"system\", \"Answer using {context}\")])\\n",
+    )
+    assert "AISG-RAG-UNTRUSTED-SYSTEM-CONTEXT" in ids
+
+
+def test_retrieved_context_in_user_message_is_not_flagged(tmp_path):
+    ids = _rag_rule_ids(
+        tmp_path,
+        "from langchain_core.messages import HumanMessage\\n"
+        "def make_user_message(context):\\n"
+        "    return HumanMessage(content=f\"Reference material: {context}\")\\n",
+    )
+    assert "AISG-RAG-UNTRUSTED-SYSTEM-CONTEXT" not in ids
+
+
+def test_trust_remote_code_true_is_flagged(tmp_path):
+    ids = _rag_rule_ids(
+        tmp_path,
+        "from transformers import AutoModel\\n"
+        "model = AutoModel.from_pretrained(\"org/model\", trust_remote_code=True)\\n",
+    )
+    assert "AISG-RAG-REMOTE-CODE-EXECUTION" in ids
+
+
+def test_trust_remote_code_false_is_not_flagged(tmp_path):
+    ids = _rag_rule_ids(
+        tmp_path,
+        "from transformers import AutoModel\\n"
+        "model = AutoModel.from_pretrained(\"org/model\", trust_remote_code=False)\\n",
+    )
+    assert "AISG-RAG-REMOTE-CODE-EXECUTION" not in ids
