@@ -2,7 +2,8 @@ name: AISG security scan
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
+
 permissions:
   contents: read
   security-events: write
@@ -15,14 +16,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install AISG
+      - name: Install test dependencies
         run: python -m pip install . pytest
       - name: Run unit tests
         run: python -m pytest -q
-      - name: Scan repository
-        run: aisg scan . --policy policies/default.yaml --format sarif --output aisg.sarif
-      - name: Upload SARIF
-        if: success() && hashFiles('aisg.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+      - name: Run the reusable AISG action against this repository
+        uses: ./.github/actions/aisg
         with:
-          sarif_file: aisg.sarif
+          path: .
+          policy: policies/default.yaml
+          fail-on: high
+          fail-on-policy-block: true
