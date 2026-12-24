@@ -11,6 +11,7 @@ import yaml
 
 from aisg.secrets import scan_secrets
 from aisg.prompt_security import scan_prompt_injection
+from aisg.rag_security import scan_rag_security
 
 SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md", ".env", ".ini", ".cfg", ".conf", ".properties"}
 MAX_FILE_BYTES = 1_000_000
@@ -213,6 +214,7 @@ def scan_file(path: Path, root: Path) -> list[dict[str, Any]]:
     if path.suffix.lower() == ".py":
         findings.extend(_framework_tool_findings(relative, text))
         findings.extend(_python_dangerous_exec_findings(relative, text))
+        findings.extend(scan_rag_security(relative, text))
     findings.extend(scan_secrets(relative, text))
     findings.extend(scan_prompt_injection(relative, text))
     unique = {}
