@@ -16,7 +16,7 @@ SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md", ".env", ".ini", ".
 MAX_FILE_BYTES = 1_000_000
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg", "build", "dist"}
 SHELL_RE = re.compile(r"(?:shell|terminal|bash|powershell|command[_ -]?exec|run[_ -]?command)", re.I)
-BROAD_RE = re.compile(r"(?:\*|all|unrestricted|full[_ -]?access|allow[_ -]?all)", re.I)
+BROAD_RE = re.compile(r"(?:\*|\ball\b|\bunrestricted\b|\bfull[_ -]?access\b|\ballow[_ -]?all\b)", re.I)
 MCP_KEY_RE = re.compile(r"mcpServers|mcp_servers|mcp-servers", re.I)
 
 # Framework support is intentionally explicit. These checks use AST only; imports
