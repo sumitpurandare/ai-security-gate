@@ -156,7 +156,7 @@ def _context_names(node: ast.AST) -> set[str]:
         if isinstance(child, ast.Constant) and isinstance(child.value, str):
             found.update(
                 name.lower()
-                for name in re.findall(r"\\{\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\}", child.value)
+                for name in re.findall(r"\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}", child.value)
                 if name.lower() in _CONTEXT_NAMES
             )
     return found
@@ -227,4 +227,9 @@ def _remote_code_loading(path: Path, tree: ast.AST) -> list[dict[str, Any]]:
         tree = ast.parse(text, filename=path.as_posix())
     except (SyntaxError, ValueError, TypeError):
         return []
-    return (\n        _unsafe_deserialization(path, tree)\n        + _unscoped_retrieval(path, tree, text)\n        + _untrusted_system_context(path, tree)\n        + _remote_code_loading(path, tree)\n    )
+    return (
+        _unsafe_deserialization(path, tree)
+        + _unscoped_retrieval(path, tree, text)
+        + _untrusted_system_context(path, tree)
+        + _remote_code_loading(path, tree)
+    )
