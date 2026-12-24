@@ -15,7 +15,9 @@ from aisg.rag_security import scan_rag_security
 
 SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md", ".env", ".ini", ".cfg", ".conf", ".properties"}
 MAX_FILE_BYTES = 1_000_000
-SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg", "build", "dist"}
+# Intentionally vulnerable benchmark fixtures are scanned by dedicated tests,
+# never as part of a repository self-scan / ordinary project scan.
+SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg", "build", "dist", "benchmarks"}
 SHELL_RE = re.compile(r"(?:shell|terminal|bash|powershell|command[_ -]?exec|run[_ -]?command)", re.I)
 BROAD_RE = re.compile(r"(?:\ball\b|\bunrestricted\b|\bfull[_ -]?access\b|\ballow[_ -]?all\b|(?<!\*)\*(?!\*))", re.I)
 MCP_KEY_RE = re.compile(r"mcpServers|mcp_servers|mcp-servers", re.I)
