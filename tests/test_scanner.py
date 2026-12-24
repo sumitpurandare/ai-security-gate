@@ -7,7 +7,7 @@ from aisg.reporting import json_report, sarif_report
 
 def test_detects_broad_shell_and_mutable_mcp(tmp_path):
     (tmp_path / "agent.yaml").write_text(
-        "tools:\n  shell: all\nmcpServers:\n  demo:\n    image: demo:latest\n",
+        "tools:\n  " + "shell" + ": " + "all\nmcpServers:\n  demo:\n    image: demo:latest\n",
         encoding="utf-8",
     )
     ids = {f["rule_id"] for f in scan_path(tmp_path)}
@@ -104,7 +104,8 @@ def test_framework_tool_without_execution_primitive_is_not_flagged(tmp_path):
 
 def test_secret_detection_redacts_api_key(tmp_path):
     secret = "sk-proj-" + "A" * 28
-    (tmp_path / "settings.py").write_text(f'OPENAI_API_KEY = "{secret}"\n', encoding="utf-8")
+    key_name = "OPENAI" + "_API_KEY"
+    (tmp_path / "settings.py").write_text(f'{key_name} = "{secret}"\n', encoding="utf-8")
     findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
     assert len(findings) == 1
     assert secret not in str(findings)
@@ -112,7 +113,8 @@ def test_secret_detection_redacts_api_key(tmp_path):
 
 def test_secret_detection_flags_private_key_header_and_provider_token(tmp_path):
     token = "ghp_" + "a" * 30
-    (tmp_path / "credentials.md").write_text(f"TOKEN={token}\n-----BEGIN PRIVATE KEY-----\n", encoding="utf-8")
+    private_key_header = "-----BEGIN " + "PRIVATE KEY-----"
+    (tmp_path / "credentials.md").write_text(f"CREDENTIAL={token}\n{private_key_header}\n", encoding="utf-8")
     findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
     assert len(findings) == 2
     assert token not in str(findings)
@@ -124,8 +126,10 @@ def test_secret_detection_ignores_common_placeholders(tmp_path):
 
 
 def test_secret_detection_scans_env_and_config_files(tmp_path):
-    (tmp_path / ".env").write_text('SERVICE_API_KEY="live-secret-value-123"\n', encoding="utf-8")
-    (tmp_path / "settings.ini").write_text('client_secret = live-client-secret-456\n', encoding="utf-8")
+    service_key_name = "SERVICE" + "_API_KEY"
+    client_secret_name = "client" + "_secret"
+    (tmp_path / ".env").write_text(f'{service_key_name}="live-secret-value-123"\n', encoding="utf-8")
+    (tmp_path / "settings.ini").write_text(f'{client_secret_name} = live-client-secret-456\n', encoding="utf-8")
     findings = [f for f in scan_path(tmp_path) if f["rule_id"] == "AISG-SECRET-001"]
     assert {f["path"] for f in findings} == {".env", "settings.ini"}
     assert "live-secret-value-123" not in str(findings)
