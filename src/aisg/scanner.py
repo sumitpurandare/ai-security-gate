@@ -243,8 +243,8 @@ def scan_path(target: str | Path) -> list[dict[str, Any]]:
             and _is_supported(p)
             and not any(part in SKIP_DIRS for part in p.parts)
             and not (
-                root == Path(__file__).resolve().parents[2]
-                and p.relative_to(root).parts[0] == "benchmarks"
+                "benchmarks" in p.relative_to(root).parts
+                and (root / "src" / "aisg").is_dir()
             )
         ]
     results = []
