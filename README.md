@@ -15,7 +15,9 @@ AI applications combine model-generated output with tools, external data, retrie
 - Static inspection of YAML, JSON, TOML, Python, and Markdown files.
 - Policy-based checks for broadly enabled shell declarations and mutable MCP references.
 - Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
-- JSON and SARIF 2.1.0 reporting.
+- Initial Python checks for selected dangerous execution primitives and directly constructed SQL passed to common execute APIs.
+- Heuristic secret and prompt-injection pattern checks with redacted secret evidence.
+- JSON and SARIF 2.1.0 reporting, including scan diagnostics for malformed, oversized, unreadable and unsupported files.
 - Local-first operation; scanned project code is not imported or executed.
 - CLI integration with GitHub Actions.
 - VS Code extension with editor diagnostics and Problems-panel findings.
@@ -84,11 +86,11 @@ For extension development, see [vscode-extension/README.md](vscode-extension/REA
 
 ## Planned capabilities
 
-- Secret scanning and selected unsafe LLM-output execution pattern checks.
-- Broader framework and agent configuration coverage.
-- RAG ingestion and prompt-injection safeguards.
-- Controlled adversarial tests against an explicitly configured target.
-- Policy-driven CI/CD enforcement and enterprise reporting.
+- Broader language-aware analysis, starting with JavaScript and TypeScript.
+- More complete framework and agent configuration coverage.
+- RAG ingestion, retrieval integrity and MCP security rules.
+- Controlled adversarial tests against an explicitly configured and authorized target.
+- Policy-driven CI/CD governance and the optional hybrid SaaS control plane.
 
 Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure. AISG complements, rather than replaces, established SAST, dependency, and secret-scanning tools.
 
