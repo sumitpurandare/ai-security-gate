@@ -1,7 +1,7 @@
 from aisg.cli import _render_text_report
 
 
-def test_text_report_renders_aisg_banner_and_findings_table():
+def test_text_report_renders_compact_aisg_banner_and_findings_table():
     finding = {
         "severity": "high",
         "rule_id": "AISG-TEST-001",
@@ -14,25 +14,27 @@ def test_text_report_renders_aisg_banner_and_findings_table():
 
     report = _render_text_report([finding])
 
-    assert "AI SECURITY GATE — SCAN REPORT" in report
-    assert "SEVERITY" in report
+    assert "AI SECURITY GATE  /  SCAN REPORT" in report
+    assert "SEV" in report
     assert "RULE" in report
     assert "LOCATION" in report
-    assert "ACTION" in report
     assert "FINDING" in report
+    assert "ACTION" not in report
     assert "AISG-TEST-001" in report
     assert "agent.py:12" in report
-    assert "Replace unrestricted execution" in report
-    assert "HIGH: 1" in report
-    assert "Policy blocks: 1" in report
+    assert "unsafe execution pattern" in report
+    assert "Fix:" not in report
+    assert "TOTAL 1" in report
+    assert "HIGH 1" in report
+    assert "BLOCKED 1" in report
 
 
-def test_text_report_shows_clean_scan_when_no_findings():
+def test_text_report_shows_compact_clean_scan_when_no_findings():
     report = _render_text_report([])
 
-    assert "AI SECURITY GATE — SCAN REPORT" in report
-    assert "Findings: 0" in report
-    assert "No findings detected." in report
+    assert "AI SECURITY GATE  /  SCAN REPORT" in report
+    assert "0 finding(s)" in report
+    assert "CLEAN  No security findings detected." in report
 
 
 def test_text_report_can_bold_banner_for_terminal():
