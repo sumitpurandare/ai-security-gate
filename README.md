@@ -12,7 +12,7 @@ AI applications combine model-generated output with tools, external data, retrie
 
 ## Current capabilities
 
-- Static inspection of YAML, JSON, TOML, Python, and Markdown files.
+- Static inspection of Python, YAML, JSON, TOML, Markdown, dotenv, INI, CFG, CONF, and properties files.
 - Policy-based checks for broadly enabled shell declarations and mutable MCP references.
 - Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
 - Initial Python checks for selected dangerous execution primitives and directly constructed SQL passed to common execute APIs.
@@ -62,6 +62,12 @@ From the repository root:
 
 ```bash
 aisg scan . --policy policies/default.yaml
+
+# Machine-readable output, including scan diagnostics
+aisg scan . --format json --output aisg-report.json
+
+# SARIF for compatible code-scanning platforms
+aisg scan . --format sarif --output aisg.sarif
 ```
 
 To check your current location before installing, run `pwd` (macOS/Linux) or `Get-Location` (PowerShell). If pip says `pyproject.toml` or `setup.py` is missing, you are not in the AISG repository root. If `aisg` is not found after installation, activate the same virtual environment used for `python -m pip install -e .`, then open a new terminal.
