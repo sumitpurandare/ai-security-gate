@@ -48,7 +48,7 @@ def test_markdown_report_shows_clean_result():
     assert "**Result: CLEAN**" in report
 
 
-def test_text_report_is_compact_and_shows_actionable_finding_context():
+def test_text_report_restores_branded_banner_and_findings_table():
     finding = {
         "severity": "high",
         "rule_id": "AISG-TEST-001",
@@ -62,14 +62,18 @@ def test_text_report_is_compact_and_shows_actionable_finding_context():
 
     report = _render_text_report([finding])
 
-    assert "AISG SECURITY SCAN" in report
+    assert "A I  S E C U R I T Y  G A T E" in report
+    assert "Static security checks for AI agent repositories" in report
     assert "FINDINGS" in report
-    assert "[HIGH] AISG-TEST-001  agent.py:12" in report
-    assert "Agent tool can execute unrestricted shell commands." in report
-    assert "Action: Use an allowlist" in report
+    assert "| #   | SEVERITY  | RULE ID" in report
+    assert "[HIGH]" in report
+    assert "AISG-TEST-001" in report
+    assert "agent.py:12" in report
+    assert "Finding: Agent tool can execute unrestricted shell commands." in report
+    assert "Fix: Use an allowlist" in report
     assert "Confidence: HIGH  |  Policy: BLOCK" in report
     assert "SECURITY BLOCKED" in report
-    assert "Why it matters:" not in report
+
 
 
 def test_scan_defaults_to_compact_terminal_report():
@@ -80,8 +84,8 @@ def test_scan_defaults_to_compact_terminal_report():
 def test_text_report_shows_conclusive_clean_scan_when_no_findings():
     report = _render_text_report([])
 
-    assert "AISG SECURITY SCAN" in report
-    assert "Findings: 0" in report
+    assert "A I  S E C U R I T Y  G A T E" in report
+    assert "Scan summary: 0 finding(s)" in report
     assert "CLEAN" in report
     assert "Safe to proceed." in report
 
