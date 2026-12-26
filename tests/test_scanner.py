@@ -411,3 +411,18 @@ def test_sql_injection_percent_formatting_is_flagged(tmp_path):
     )
     findings = scan_path(tmp_path)
     assert any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+
+def test_synthetic_credential_marker_is_not_echoed_in_reports(tmp_path):
+    from aisg.reporting import json_report, sarif_report
+
+    marker = "synthetic-only-marker-98765"
+    (tmp_path / "config.py").write_text(
+        f'DEMO_PASSWORD = "{marker}"\n',
+        encoding="utf-8",
+    )
+    findings = [item for item in scan_path(tmp_path) if item["rule_id"] == "AISG-SECRET-001"]
+    assert len(findings) == 1
+    assert marker not in json_report(findings)
+    assert marker not in sarif_report(findings)
