@@ -387,3 +387,27 @@ def test_detected_credential_value_is_redacted_from_machine_reports(tmp_path):
     assert len(findings) == 1
     assert marker not in json_report(findings)
     assert marker not in sarif_report(findings)
+
+
+
+def test_sql_injection_format_method_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    query = "SELECT * FROM users WHERE id = {}".format(user_id)\n'
+        "    cursor.execute(query)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+def test_sql_injection_percent_formatting_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    cursor.execute("SELECT * FROM users WHERE id = %s" % user_id)\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
