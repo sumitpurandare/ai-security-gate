@@ -126,41 +126,22 @@ def _render_markdown_report(findings: list[dict]) -> str:
     return "\n".join(lines)
 
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
-    """Render a readable, severity-colored report with per-finding context."""
+    """Render a compact terminal report; color only severity labels."""
 
-    bold = "\033[1m" if use_color else ""
-    reset = "\033[0m" if use_color else ""
     colors = {
-        "CRITICAL": "\033[91;1m",
-        "HIGH": "\033[31;1m",
-        "MEDIUM": "\033[33;1m",
-        "LOW": "\033[94;1m",
-        "UNKNOWN": "\033[90m",
+        "CRITICAL": "\\033[91;1m",
+        "HIGH": "\\033[33;1m",
+        "MEDIUM": "\\033[96;1m",
+        "LOW": "\\033[90m",
+        "UNKNOWN": "\\033[90m",
     }
+    reset = "\\033[0m"
 
-    width = 66
-    frame = "+" + "-" * width + "+"
-    banner = (
-        frame,
-        f"|{'A I S G':^{width}}|",
-        f"|{'A I  S E C U R I T Y  G A T E':^{width}}|",
-        f"|{'STATIC SECURITY FOR AI AGENTS':^{width}}|",
-        frame,
-    )
-    lines = [f"{bold}{line}{reset}" for line in banner]
-    lines.extend([
-        "",
-        f"{bold}SCAN SUMMARY{reset}",
-        f"Findings detected: {len(findings)}",
-    ])
-
-    if not findings:
-        lines.extend([
-            "",
-            f"{bold}\033[92mCLEAN{reset}" if use_color else "CLEAN",
-            "No security findings detected. Safe to proceed.",
-        ])
-        return "\n".join(lines)
+    def severity_label(value: object) -> str:
+        severity = str(value or "unknown").upper()
+        severity = severity if severity in colors else "UNKNOWN"
+        label = f"[{severity}]"
+        return f"{colors[severity]}{label}{reset}" if use_color else label
 
     counts: dict[str, int] = {}
     for finding in findings:
@@ -172,65 +153,54 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
     warned = sum(f.get("policy_action") == "warn" for f in findings)
     ignored = sum(f.get("policy_action") == "ignore" for f in findings)
 
-    lines.extend([
-        "",
-        f"{bold}FINDINGS AT A GLANCE{reset}",
-        "  ".join(
-            f"{label}: {counts[key]}"
-            for key, label in (
-                ("CRITICAL", "CRITICAL"),
-                ("HIGH", "HIGH"),
-                ("MEDIUM", "MEDIUM"),
-                ("LOW", "LOW"),
-                ("UNKNOWN", "UNKNOWN"),
-            )
-            if counts.get(key)
-        ),
-        "",
-        f"{bold}FINDING DETAILS{reset}",
-        "Each item explains what was detected, why it matters, and what to do next.",
-    ])
+    lines = [
+        "AISG SECURITY SCAN",
+        f"Findings: {len(findings)}",
+    ]
+    summary = [
+        f"{severity_label(name)} {counts[name]}"
+        for name in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
+        if counts.get(name)
+    ]
+    if summary:
+        lines.append("Severity: " + "  ".join(summary))
+    lines.append(f"Policy: BLOCK {blocked}  WARN {warned}  IGNORE {ignored}")
 
+    if not findings:
+        lines.extend(["", "RESULT: CLEAN", "No security findings detected. Safe to proceed."])
+        return "\\n".join(lines)
+
+    lines.extend(["", "FINDINGS"])
     for index, finding in enumerate(findings, start=1):
-        raw_severity = str(finding.get("severity", "unknown")).upper()
-        severity = raw_severity if raw_severity in colors else "UNKNOWN"
-        color = colors[severity]
-        heading = (
-            f"[{severity}] {finding.get('rule_id', 'UNKNOWN')}  "
-            f"{finding.get('path', '?')}:{finding.get('line', '?')}"
+        rule_id = finding.get("rule_id", "UNKNOWN")
+        location = f"{finding.get('path', '?')}:{finding.get('line', '?')}"
+        message = finding.get("message", "Security finding detected.")
+        recommendation = finding.get(
+            "recommendation",
+            "Review the finding and apply least-privilege controls.",
         )
-        if use_color:
-            heading = f"{color}{heading}{reset}"
+        confidence = str(finding.get("confidence", "unknown")).upper()
+        policy = str(finding.get("policy_action", "warn")).upper()
         lines.extend([
-            "",
-            f"{bold}{index:02d}. {heading}{reset}",
-            f"  What: {finding.get('message', 'Security finding detected.')}",
-            f"  Confidence: {str(finding.get('confidence', 'unknown')).upper()}",
-            f"  Why it matters: {_why_it_matters(finding)}",
-            f"  Recommended action: {finding.get('recommendation', 'Review this finding and apply least-privilege controls where appropriate.')}",
-            f"  Policy: {str(finding.get('policy_action', 'warn')).upper()}",
+            f"{index:02d}. {severity_label(finding.get('severity'))} {rule_id}  {location}",
+            f"    {message}",
+            f"    Action: {recommendation}",
+            f"    Confidence: {confidence}  |  Policy: {policy}",
         ])
 
     if blocked:
-        conclusion = "SECURITY BLOCKED"
-        action = "Resolve blocking findings before merging or deploying."
-        conclusion_color = "\033[91;1m"
+        lines.extend([
+            "",
+            "RESULT: SECURITY BLOCKED",
+            "Resolve blocking findings before merging or deploying.",
+        ])
     else:
-        conclusion = "REVIEW REQUIRED"
-        action = "Validate each finding. Fix genuine risks or tune policy for confirmed false positives."
-        conclusion_color = "\033[33;1m"
-
-    result = f"{bold}RESULT{reset}  {conclusion}"
-    if use_color:
-        result = f"{conclusion_color}{result}{reset}"
-    lines.extend([
-        "",
-        result,
-        f"Policy actions: BLOCK {blocked}  WARN {warned}  IGNORE {ignored}",
-        f"Next step: {action}",
-    ])
-    return "\n".join(lines)
-
+        lines.extend([
+            "",
+            "RESULT: REVIEW REQUIRED",
+            "Validate findings; fix confirmed risks and document accepted false positives.",
+        ])
+    return "\\n".join(lines)
 
 def build_parser():
     parser = argparse.ArgumentParser(
@@ -252,7 +222,7 @@ def build_parser():
     scan.add_argument(
         "--format",
         choices=("markdown", "json", "sarif", "text"),
-        default="markdown",
+        default="text",
     )
     scan.add_argument("--output")
     return parser
