@@ -65,7 +65,7 @@ def test_text_report_restores_branded_banner_and_findings_table():
     assert "A I  S E C U R I T Y  G A T E" in report
     assert "Static security checks for AI agent repositories" in report
     assert "FINDINGS" in report
-    assert "| #   | SEVERITY  | RULE ID" in report
+    assert "| #   | SEVERITY   | RULE ID" in report
     assert "[HIGH]" in report
     assert "AISG-TEST-001" in report
     assert "agent.py:12" in report
@@ -138,5 +138,5 @@ def test_text_report_recommends_review_for_warning_only_findings():
 
     assert "REVIEW REQUIRED" in report
     assert "Policy: WARN" in report
-    assert "Action: Narrow the permissions." in report
+    assert "Fix: Narrow the permissions." in report
     assert "Validate findings; fix confirmed risks" in report
