@@ -95,8 +95,9 @@ function isAisgScanDiagnostic(item: unknown): item is AisgScanDiagnostic {
 function isSummary(value: unknown): value is NonNullable<AisgScanReport["summary"]> {
   if (!value || typeof value !== "object") return false;
   const summary = value as Record<string, unknown>;
-  return ["scanned_files", "unsupported_files", "skipped_files", "error_count"].every(
-    (key) => summary[key] === undefined ||
-      (typeof summary[key] === "number" && Number.isInteger(summary[key]) && summary[key] >= 0)
-  );
+  return ["scanned_files", "unsupported_files", "skipped_files", "error_count"].every((key) => {
+    const current = summary[key];
+    return current === undefined ||
+      (typeof current === "number" && Number.isInteger(current) && current >= 0);
+  });
 }
