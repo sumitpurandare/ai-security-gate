@@ -99,7 +99,7 @@ def _render_markdown_report(findings: list[dict]) -> str:
         "> Triage guidance: validate whether the match is active code/configuration or only documentation/test data. "
         "A finding is not proof of exploitability.",
         "",
-        "| # | Severity | Confidence | Rule ID | Location | Detection / evidence | Why it matters | Recommended action | Policy |",
+        "| # | Severity | Confidence | Rule ID | Location | Detection message | Why it matters | Recommended action | Policy |",
         "|---:|---|---|---|---|---|---|---|---|",
     ])
 
