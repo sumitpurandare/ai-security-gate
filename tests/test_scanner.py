@@ -319,3 +319,28 @@ def test_json_and_sarif_reports_include_scan_diagnostics():
     notification = sarif["runs"][0]["invocations"][0]["toolExecutionNotifications"][0]
     assert notification["level"] == "error"
     assert sarif["runs"][0]["invocations"][0]["executionSuccessful"] is False
+
+
+
+def test_shell_config_does_not_flag_word_all_inside_install(tmp_path):
+    source = tmp_path / "agent.yaml"
+    source.write_text("tools:\n  shell: install\n", encoding="utf-8")
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-TOOL-UNSCOPED-SHELL" for item in findings)
+
+
+def test_mcp_description_mentioning_main_branch_is_not_flagged(tmp_path):
+    source = tmp_path / "agent.yaml"
+    source.write_text(
+        "mcpServers:\n  demo:\n    description: use the main branch documentation\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-MCP-UNPINNED" for item in findings)
+
+
+def test_documentation_shell_example_is_not_treated_as_active_config(tmp_path):
+    source = tmp_path / "README.md"
+    source.write_text("The shell tool may be configured as all in an example.\n", encoding="utf-8")
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-TOOL-UNSCOPED-SHELL" for item in findings)
