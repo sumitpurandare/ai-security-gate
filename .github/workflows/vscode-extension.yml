@@ -1,7 +1,7 @@
 name: VS Code extension
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
     paths:
       - "vscode-extension/**"
       - ".github/workflows/vscode-extension.yml"

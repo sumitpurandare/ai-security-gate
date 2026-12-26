@@ -203,3 +203,226 @@ def test_subprocess_without_shell_true_is_not_flagged_by_generic_rule(tmp_path):
     )
     findings = scan_path(tmp_path)
     assert not any(f["rule_id"] == "AISG-PYTHON-DANGEROUS-EXEC" for f in findings)
+
+
+
+def test_toml_configuration_is_parsed_for_agent_security_checks(tmp_path):
+    source = tmp_path / "agent.toml"
+    source.write_text(
+        "[tools]\n"
+        'shell = "all"\n'
+        "\n"
+        "[mcpServers.demo]\n"
+        'image = "demo:latest"\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    rule_ids = {finding["rule_id"] for finding in findings}
+    assert "AISG-TOOL-UNSCOPED-SHELL" in rule_ids
+    assert "AISG-MCP-UNPINNED" in rule_ids
+
+
+
+def test_oversized_file_is_reported_as_scan_error(tmp_path, monkeypatch):
+    import aisg.scanner as scanner
+
+    source = tmp_path / "large.yaml"
+    source.write_text("tools: {}\n", encoding="utf-8")
+    monkeypatch.setattr(scanner, "MAX_FILE_BYTES", 2)
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.scanned_files == 0
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-FILE-TOO-LARGE"
+
+
+def test_malformed_json_yaml_and_toml_are_not_reported_as_clean(tmp_path):
+    import aisg.scanner as scanner
+
+    (tmp_path / "broken.json").write_text('{"key": ', encoding="utf-8")
+    (tmp_path / "broken.yaml").write_text("key: [unterminated", encoding="utf-8")
+    (tmp_path / "broken.toml").write_text("[broken\nkey = 1", encoding="utf-8")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 3
+    assert {item["code"] for item in result.diagnostics} == {"AISG-CONFIG-PARSE-ERROR"}
+
+
+def test_invalid_python_syntax_is_reported(tmp_path):
+    import aisg.scanner as scanner
+
+    (tmp_path / "broken.py").write_text("def broken(:\n    pass\n", encoding="utf-8")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-PYTHON-PARSE-ERROR"
+
+
+def test_unsupported_files_are_counted_and_reported(tmp_path):
+    import aisg.scanner as scanner
+
+    (tmp_path / "notes.txt").write_text("not scanned by a language analyzer", encoding="utf-8")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.unsupported_files == 1
+    assert result.diagnostics[0]["code"] == "AISG-UNSUPPORTED-FILES"
+    assert result.error_count == 0
+
+
+def test_sql_injection_dynamic_fstring_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    query = f"SELECT * FROM users WHERE id = {user_id}"\n'
+        "    cursor.execute(query)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    matches = [item for item in findings if item["rule_id"] == "AISG-PYTHON-SQL-INJECTION"]
+    assert len(matches) == 1
+    assert matches[0]["severity"] == "high"
+
+
+def test_sql_injection_dynamic_concatenation_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    cursor.execute("SELECT * FROM users WHERE id = " + user_id)\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+def test_parameterized_sql_query_is_not_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+
+def test_json_and_sarif_reports_include_scan_diagnostics():
+    from aisg.reporting import json_report, sarif_report
+
+    diagnostic = {
+        "code": "AISG-CONFIG-PARSE-ERROR",
+        "severity": "error",
+        "path": "broken.yaml",
+        "message": "Unable to parse YAML configuration: ParserError.",
+    }
+    report = json.loads(json_report([], [diagnostic], {
+        "scanned_files": 0, "unsupported_files": 0, "skipped_files": 1, "error_count": 1
+    }))
+    assert report["diagnostics"][0]["code"] == "AISG-CONFIG-PARSE-ERROR"
+    sarif = json.loads(sarif_report([], [diagnostic]))
+    notification = sarif["runs"][0]["invocations"][0]["toolExecutionNotifications"][0]
+    assert notification["level"] == "error"
+    assert sarif["runs"][0]["invocations"][0]["executionSuccessful"] is False
+
+
+
+def test_shell_config_does_not_flag_word_all_inside_install(tmp_path):
+    source = tmp_path / "agent.yaml"
+    source.write_text("tools:\n  shell: install\n", encoding="utf-8")
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-TOOL-UNSCOPED-SHELL" for item in findings)
+
+
+def test_mcp_description_mentioning_main_branch_is_not_flagged(tmp_path):
+    source = tmp_path / "agent.yaml"
+    source.write_text(
+        "mcpServers:\n  demo:\n    description: use the main branch documentation\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-MCP-UNPINNED" for item in findings)
+
+
+def test_documentation_shell_example_is_not_treated_as_active_config(tmp_path):
+    source = tmp_path / "README.md"
+    source.write_text("The shell tool may be configured as all in an example.\n", encoding="utf-8")
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-TOOL-UNSCOPED-SHELL" for item in findings)
+
+
+
+def test_invalid_utf8_file_is_reported_as_scan_error(tmp_path):
+    import aisg.scanner as scanner
+
+    source = tmp_path / "invalid.yaml"
+    source.write_bytes(b"key: \xff\xfe")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-FILE-ENCODING"
+
+
+def test_file_read_failure_is_reported_not_silently_skipped(tmp_path, monkeypatch):
+    from pathlib import Path
+    import aisg.scanner as scanner
+
+    source = tmp_path / "unreadable.py"
+    source.write_text("print('fixture')", encoding="utf-8")
+
+    def fail_read(self, *args, **kwargs):
+        raise PermissionError("synthetic permission failure")
+
+    monkeypatch.setattr(Path, "read_text", fail_read)
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-FILE-READ-ERROR"
+    assert "PermissionError" in result.diagnostics[0]["message"]
+
+
+
+def test_detected_credential_value_is_redacted_from_machine_reports(tmp_path):
+    from aisg.reporting import json_report, sarif_report
+
+    marker = "synthetic-only-value-12345"
+    (tmp_path / "settings.py").write_text(
+        f'DEMO_PASSWORD = "{marker}"\n',
+        encoding="utf-8",
+    )
+    findings = [item for item in scan_path(tmp_path) if item["rule_id"] == "AISG-SECRET-001"]
+    assert len(findings) == 1
+    assert marker not in json_report(findings)
+    assert marker not in sarif_report(findings)
+
+
+
+def test_sql_injection_format_method_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    query = "SELECT * FROM users WHERE id = {}".format(user_id)\n'
+        "    cursor.execute(query)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+def test_sql_injection_percent_formatting_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    cursor.execute("SELECT * FROM users WHERE id = %s" % user_id)\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+
+def test_synthetic_credential_marker_is_not_echoed_in_reports(tmp_path):
+    from aisg.reporting import json_report, sarif_report
+
+    marker = "synthetic-only-marker-98765"
+    (tmp_path / "config.py").write_text(
+        f'DEMO_PASSWORD = "{marker}"\n',
+        encoding="utf-8",
+    )
+    findings = [item for item in scan_path(tmp_path) if item["rule_id"] == "AISG-SECRET-001"]
+    assert len(findings) == 1
+    assert marker not in json_report(findings)
+    assert marker not in sarif_report(findings)
