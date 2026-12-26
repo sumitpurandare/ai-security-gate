@@ -126,81 +126,116 @@ def _render_markdown_report(findings: list[dict]) -> str:
     return "\n".join(lines)
 
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
-    """Render a compact terminal report; color only severity labels."""
+    """Render a branded terminal report with a compact table and severity-only colors."""
 
-    colors = {
-        "CRITICAL": "\033[91;1m",
-        "HIGH": "\033[33;1m",
-        "MEDIUM": "\033[96;1m",
-        "LOW": "\033[90m",
-        "UNKNOWN": "\033[90m",
+    bold = "\\033[1m" if use_color else ""
+    reset = "\\033[0m" if use_color else ""
+    severity_colors = {
+        "CRITICAL": "\\033[91;1m",
+        "HIGH": "\\033[33;1m",
+        "MEDIUM": "\\033[96;1m",
+        "LOW": "\\033[90m",
+        "UNKNOWN": "\\033[90m",
     }
-    reset = "\033[0m"
 
     def severity_label(value: object) -> str:
         severity = str(value or "unknown").upper()
-        severity = severity if severity in colors else "UNKNOWN"
+        severity = severity if severity in severity_colors else "UNKNOWN"
         label = f"[{severity}]"
-        return f"{colors[severity]}{label}{reset}" if use_color else label
+        if use_color:
+            return f"{severity_colors[severity]}{label}{reset}"
+        return label
+
+    def cell(value: object, width: int) -> str:
+        text = " ".join(str(value).split())
+        if len(text) > width:
+            return text[: width - 1] + "…"
+        return text.ljust(width)
+
+    def table_line(widths: tuple[int, ...], left: str, middle: str, right: str, fill: str) -> str:
+        return left + middle.join(fill * (width + 2) for width in widths) + right
+
+    def table_row(values: tuple[str, ...], widths: tuple[int, ...]) -> str:
+        return "| " + " | ".join(cell(value, width) for value, width in zip(values, widths)) + " |"
 
     counts: dict[str, int] = {}
     for finding in findings:
         severity = str(finding.get("severity", "unknown")).upper()
-        severity = severity if severity in colors else "UNKNOWN"
+        severity = severity if severity in severity_colors else "UNKNOWN"
         counts[severity] = counts.get(severity, 0) + 1
 
     blocked = sum(f.get("policy_action") == "block" for f in findings)
     warned = sum(f.get("policy_action") == "warn" for f in findings)
     ignored = sum(f.get("policy_action") == "ignore" for f in findings)
 
-    lines = [
-        "AISG SECURITY SCAN",
-        f"Findings: {len(findings)}",
-    ]
+    logo = (
+        "    _    ___ ____   ____",
+        "   / \\  |_ _/ ___| / ___|",
+        "  / _ \\  | |\\___ \\| |  _",
+        " / ___ \\ | | ___) | |_| |",
+        "/_/   \\_\\___|____/ \\____|",
+    )
+    lines = [f"{bold}{line}{reset}" if use_color else line for line in logo]
+    lines.extend([
+        f"{bold}  A I  S E C U R I T Y  G A T E{reset}" if use_color else "  A I  S E C U R I T Y  G A T E",
+        "  Static security checks for AI agent repositories",
+        "",
+        f"  Scan summary: {len(findings)} finding(s)",
+    ])
+
     summary = [
         f"{severity_label(name)} {counts[name]}"
         for name in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
         if counts.get(name)
     ]
     if summary:
-        lines.append("Severity: " + "  ".join(summary))
-    lines.append(f"Policy: BLOCK {blocked}  WARN {warned}  IGNORE {ignored}")
+        lines.append("  " + "   ".join(summary))
+    lines.append(f"  Policy: BLOCK {blocked}  |  WARN {warned}  |  IGNORE {ignored}")
 
     if not findings:
-        lines.extend(["", "RESULT: CLEAN", "No security findings detected. Safe to proceed."])
-        return "\n".join(lines)
+        lines.extend(["", "  RESULT: CLEAN", "  No security findings detected. Safe to proceed."])
+        return "\\n".join(lines)
 
-    lines.extend(["", "FINDINGS"])
+    widths = (3, 9, 27, 34)
+    lines.extend([
+        "",
+        "  FINDINGS",
+        "  " + table_line(widths, "+", "+", "+", "-"),
+        "  " + table_row(("#", "SEVERITY", "RULE ID", "LOCATION"), widths),
+        "  " + table_line(widths, "+", "+", "+", "="),
+    ])
+
     for index, finding in enumerate(findings, start=1):
-        rule_id = finding.get("rule_id", "UNKNOWN")
+        severity = str(finding.get("severity", "unknown")).upper()
+        rule_id = str(finding.get("rule_id", "UNKNOWN"))
         location = f"{finding.get('path', '?')}:{finding.get('line', '?')}"
-        message = finding.get("message", "Security finding detected.")
-        recommendation = finding.get(
+        row = table_row((str(index), severity_label(severity), rule_id, location), widths)
+        lines.append("  " + row)
+        lines.append("  " + table_line(widths, "+", "+", "+", "-"))
+        message = " ".join(str(finding.get("message", "Security finding detected.")).split())
+        recommendation = " ".join(str(finding.get(
             "recommendation",
             "Review the finding and apply least-privilege controls.",
+        )).split())
+        lines.append(f"      Finding: {message}")
+        lines.append(f"      Fix: {recommendation}")
+        lines.append(
+            f"      Confidence: {str(finding.get('confidence', 'unknown')).upper()}"
+            f"  |  Policy: {str(finding.get('policy_action', 'warn')).upper()}"
         )
-        confidence = str(finding.get("confidence", "unknown")).upper()
-        policy = str(finding.get("policy_action", "warn")).upper()
-        lines.extend([
-            f"{index:02d}. {severity_label(finding.get('severity'))} {rule_id}  {location}",
-            f"    {message}",
-            f"    Action: {recommendation}",
-            f"    Confidence: {confidence}  |  Policy: {policy}",
-        ])
+        lines.append("")
 
     if blocked:
         lines.extend([
-            "",
-            "RESULT: SECURITY BLOCKED",
-            "Resolve blocking findings before merging or deploying.",
+            "  RESULT: SECURITY BLOCKED",
+            "  Resolve blocking findings before merging or deploying.",
         ])
     else:
         lines.extend([
-            "",
-            "RESULT: REVIEW REQUIRED",
-            "Validate findings; fix confirmed risks and document accepted false positives.",
+            "  RESULT: REVIEW REQUIRED",
+            "  Validate findings; fix confirmed risks and document accepted false positives.",
         ])
-    return "\n".join(lines)
+    return "\\n".join(lines)
 
 def build_parser():
     parser = argparse.ArgumentParser(
