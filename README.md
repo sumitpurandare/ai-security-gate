@@ -107,6 +107,7 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 - [Development guide](docs/04-development/development-guide.md)
 - [Testing strategy](docs/04-development/testing-strategy.md)
 - [Framework-aware checks](docs/04-development/framework-support.md)
+- [Scanner coverage and gap assessment](docs/04-development/coverage-and-gap-assessment.md)
 - [Architecture decision records](docs/05-decisions/README.md)
 
 ## Principles
