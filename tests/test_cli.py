@@ -111,7 +111,7 @@ def test_text_report_colors_only_critical_and_medium_severity_labels():
 
     report = _render_text_report(findings, use_color=True)
 
-    assert "\\033[91;1m[CRITICAL]\\033[0m" in report
-    assert "\\033[96;1m[MEDIUM]\\033[0m" in report
+    assert "\x1b[91;1m[CRITICAL]\x1b[0m" in report
+    assert "\x1b[96;1m[MEDIUM]\x1b[0m" in report
     assert "[HIGH]" in report
-    assert "\\033[33;1m[HIGH]" not in report
+    assert "\x1b[33;1m[HIGH]" not in report
