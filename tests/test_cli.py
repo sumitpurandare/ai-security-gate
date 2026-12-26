@@ -99,9 +99,9 @@ def test_text_report_colors_severity_and_bold_banner():
 
     report = _render_text_report([finding], use_color=True)
 
-    assert "\\033[1m" in report
-    assert "\\033[91;1m" in report
-    assert "\\033[0m" in report
+    assert "\033[1m" in report
+    assert "\033[91;1m" in report
+    assert "\033[0m" in report
     assert "REVIEW REQUIRED" in report
 
 
