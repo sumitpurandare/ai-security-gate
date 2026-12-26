@@ -128,14 +128,14 @@ def _render_markdown_report(findings: list[dict]) -> str:
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
     """Render a branded terminal report with a compact table and severity-only colors."""
 
-    bold = "\\033[1m" if use_color else ""
-    reset = "\\033[0m" if use_color else ""
+    bold = "\033[1m" if use_color else ""
+    reset = "\033[0m" if use_color else ""
     severity_colors = {
-        "CRITICAL": "\\033[91;1m",
-        "HIGH": "\\033[33;1m",
-        "MEDIUM": "\\033[96;1m",
-        "LOW": "\\033[90m",
-        "UNKNOWN": "\\033[90m",
+        "CRITICAL": "\033[91;1m",
+        "HIGH": "\033[33;1m",
+        "MEDIUM": "\033[96;1m",
+        "LOW": "\033[90m",
+        "UNKNOWN": "\033[90m",
     }
 
     def severity_label(value: object) -> str:
@@ -148,9 +148,10 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
 
     def cell(value: object, width: int) -> str:
         text = " ".join(str(value).split())
-        if len(text) > width:
-            return text[: width - 1] + "…"
-        return text.ljust(width)
+        visible = re.sub(r"\\033\\[[0-9;]*m", "", text)
+        if len(visible) > width:
+            return visible[: width - 1] + "…"
+        return text + (" " * (width - len(visible)))
 
     def table_line(widths: tuple[int, ...], left: str, middle: str, right: str, fill: str) -> str:
         return left + middle.join(fill * (width + 2) for width in widths) + right
@@ -194,9 +195,9 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
 
     if not findings:
         lines.extend(["", "  RESULT: CLEAN", "  No security findings detected. Safe to proceed."])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
-    widths = (3, 9, 27, 34)
+    widths = (3, 10, 27, 34)
     lines.extend([
         "",
         "  FINDINGS",
@@ -235,7 +236,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
             "  RESULT: REVIEW REQUIRED",
             "  Validate findings; fix confirmed risks and document accepted false positives.",
         ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def build_parser():
     parser = argparse.ArgumentParser(
