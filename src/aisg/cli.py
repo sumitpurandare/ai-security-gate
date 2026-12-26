@@ -130,11 +130,11 @@ def _render_markdown_report(findings: list[dict]) -> str:
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
     """Render a branded, terminal-width-friendly report with a compact findings table."""
 
-    bold = "\\033[1m" if use_color else ""
-    reset = "\\033[0m" if use_color else ""
+    bold = "\033[1m" if use_color else ""
+    reset = "\033[0m" if use_color else ""
     severity_colors = {
-        "CRITICAL": "\\033[91;1m",
-        "MEDIUM": "\\033[96;1m",
+        "CRITICAL": "\033[91;1m",
+        "MEDIUM": "\033[96;1m",
     }
 
     def severity_label(value: object) -> str:
@@ -194,7 +194,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
 
     if not findings:
         lines.extend(["", "  RESULT: CLEAN", "  No security findings detected. Safe to proceed."])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     # Keep the grid within a standard 80-column terminal. Full paths and details
     # are repeated underneath each row so the compact cells never lose context.
@@ -251,7 +251,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
             "  RESULT: REVIEW REQUIRED",
             "  Validate findings; fix confirmed risks and document accepted false positives.",
         ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def build_parser():
     parser = argparse.ArgumentParser(
