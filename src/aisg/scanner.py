@@ -4,6 +4,11 @@ from __future__ import annotations
 import ast
 import json
 import re
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10 compatibility
+    import tomli as tomllib
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +53,8 @@ def _parse_config(path: Path, text: str) -> Any:
         return json.loads(text)
     if path.suffix.lower() in {".yaml", ".yml"}:
         return yaml.safe_load(text)
+    if path.suffix.lower() == ".toml":
+        return tomllib.loads(text)
     return None
 
 
