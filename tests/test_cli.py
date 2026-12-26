@@ -1,4 +1,4 @@
-from aisg.cli import _render_markdown_report, _render_text_report
+from aisg.cli import _render_markdown_report, _render_text_report, build_parser
 
 
 def test_markdown_report_is_a_shareable_engineering_triage_table():
@@ -48,7 +48,7 @@ def test_markdown_report_shows_clean_result():
     assert "**Result: CLEAN**" in report
 
 
-def test_text_report_shows_large_banner_and_finding_context():
+def test_text_report_is_compact_and_shows_actionable_finding_context():
     finding = {
         "severity": "high",
         "rule_id": "AISG-TEST-001",
@@ -62,19 +62,19 @@ def test_text_report_shows_large_banner_and_finding_context():
 
     report = _render_text_report([finding])
 
-    assert "+" + "-" * 66 + "+" in report
-    assert "A I S G" in report
-    assert "A I  S E C U R I T Y  G A T E" in report
-    assert "SCAN SUMMARY" in report
-    assert "FINDING DETAILS" in report
-    assert "[HIGH] AISG-TEST-001" in report
-    assert "agent.py:12" in report
-    assert "What: Agent tool can execute unrestricted shell commands." in report
-    assert "Confidence: HIGH" in report
-    assert "Why it matters:" in report
-    assert "Recommended action: Use an allowlist" in report
-    assert "Policy: BLOCK" in report
+    assert "AISG SECURITY SCAN" in report
+    assert "FINDINGS" in report
+    assert "[HIGH] AISG-TEST-001  agent.py:12" in report
+    assert "Agent tool can execute unrestricted shell commands." in report
+    assert "Action: Use an allowlist" in report
+    assert "Confidence: HIGH  |  Policy: BLOCK" in report
     assert "SECURITY BLOCKED" in report
+    assert "Why it matters:" not in report
+
+
+def test_scan_defaults_to_compact_terminal_report():
+    args = build_parser().parse_args(["scan", "."])
+    assert args.format == "text"
 
 
 def test_text_report_shows_conclusive_clean_scan_when_no_findings():
@@ -86,22 +86,36 @@ def test_text_report_shows_conclusive_clean_scan_when_no_findings():
     assert "Safe to proceed." in report
 
 
-def test_text_report_colors_severity_and_bold_banner():
-    finding = {
-        "severity": "critical",
-        "rule_id": "AISG-TEST-002",
-        "path": "agent.py",
-        "line": 4,
-        "policy_action": "warn",
-        "message": "Critical test finding.",
-        "recommendation": "Investigate immediately.",
-    }
+def test_text_report_colors_only_severity_labels():
+    findings = [
+        {
+            "severity": "critical",
+            "rule_id": "AISG-TEST-002",
+            "path": "agent.py",
+            "line": 4,
+            "policy_action": "warn",
+            "message": "Critical test finding.",
+            "recommendation": "Investigate immediately.",
+        },
+        {
+            "severity": "medium",
+            "rule_id": "AISG-TEST-003",
+            "path": "config.yaml",
+            "line": 9,
+            "policy_action": "warn",
+            "message": "Review this configuration.",
+            "recommendation": "Narrow the permissions.",
+        },
+    ]
 
-    report = _render_text_report([finding], use_color=True)
+    report = _render_text_report(findings, use_color=True)
 
-    assert "\033[1m" in report
-    assert "\033[91;1m" in report
-    assert "\033[0m" in report
+    assert "\\033[91;1m[CRITICAL]\\033[0m" in report
+    assert "\\033[96;1m[MEDIUM]\\033[0m" in report
+    assert "AISG-TEST-002" in report
+    assert "agent.py:4" in report
+    assert "\\033[91;1mAISG-TEST-002" not in report
+    assert "\\033[96;1mconfig.yaml" not in report
     assert "REVIEW REQUIRED" in report
 
 
