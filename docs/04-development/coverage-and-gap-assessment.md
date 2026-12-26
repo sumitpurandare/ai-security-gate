@@ -2,7 +2,7 @@
 
 **Status:** Engineering baseline | **Reviewed:** 2026-12-26
 **Baseline branch:** `feat/cli-ux-improvements`
-**Assessment type:** Repository code and documentation inspection; this is not a test-run report.
+**Assessment type:** Repository code and documentation inspection, updated for the reliability branch. CI validation is pending.
 
 ## Executive summary
 
@@ -17,13 +17,13 @@ The next engineering priority is scanner trustworthiness: every supported check 
 | Python | AST checks for selected dynamic/process execution patterns and selected LangChain, CrewAI, and OpenAI Agents SDK tool decorators | Syntax-pattern analysis only; no general taint/data-flow analysis |
 | JSON | Parsed with the standard JSON parser; selected agent configuration checks | Limited schema and semantic validation |
 | YAML | Parsed with safe YAML loading; selected agent configuration checks | Limited schema and semantic validation |
-| TOML | Extension is included in file discovery | No TOML parser or TOML-specific configuration traversal in the current scanner |
+| TOML | Parsed with `tomllib` or the Python 3.10 `tomli` fallback; selected shell/MCP config checks | Limited schema and semantic validation; regression test added, CI pending |
 | Markdown | Text heuristics, prompt-injection and secret checks | Heuristic context detection; examples and documentation can affect results |
 | Secrets | Assignment patterns, selected token prefixes and private-key header detection; matched values are redacted | Limited provider coverage and no general entropy/context analysis |
 | Prompt injection | Explicit override/disclosure phrases when prompt context is present | Static phrase matching; cannot establish runtime exploitability |
 | MCP | Selected mutable-reference checks | Limited syntax/context coverage |
 | Shell/tool permissions | Configuration and line-based heuristics | Broad regular expressions can produce false positives |
-| SQL injection | No dedicated SQL injection rule observed | Not implemented |
+| SQL injection | Initial Python AST heuristic for dynamic SQL passed directly to `execute`/`executemany` | Narrow syntax heuristic; no general taint analysis, indirect query flow or reachability analysis |
 | JavaScript / TypeScript | No language-specific analyzer observed | Not implemented |
 | Java, Go, C#, PHP, Ruby, Rust | No language-specific analyzers observed | Not implemented |
 | SARIF / JSON | Report generation is present | Must continue validating output against real consumers and regression fixtures |
