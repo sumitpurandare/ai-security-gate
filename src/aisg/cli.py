@@ -2,7 +2,6 @@
 
 import argparse
 import sys
-import textwrap
 from pathlib import Path
 
 from aisg import __version__
@@ -11,66 +10,57 @@ from aisg.reporting import json_report, sarif_report
 from aisg.scanner import scan_path
 
 
-_LOGO = (
-    "   /\\      ___     _____    _____",
-    "  /  \\      |     / ____|  / ____|",
-    " / /\\ \\     |    | (___   | |  __",
-    "/ ____ \\    |     \\___ \\  | | |_ |",
-    "/_/    \\_\\  _|_   ____) | | |__| |",
-    "                 |_____/   \\_____/",
-)
-
-
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
-    """Render a compact terminal report."""
+    """Render a compact, fixed-width terminal report."""
 
     bold = "\033[1m" if use_color else ""
     reset = "\033[0m" if use_color else ""
-    lines = [f"{bold}{line}{reset}" for line in _LOGO]
+    frame = "+" + "-" * 38 + "+"
+    logo = (
+        frame,
+        "|  AISG  |  AI SECURITY GATE".ljust(39) + "|",
+        "|  STATIC SECURITY FOR AI AGENTS".ljust(39) + "|",
+        frame,
+    )
+    lines = [f"{bold}{line}{reset}" for line in logo]
     lines.extend([
         "",
-        f"{bold}AI SECURITY GATE  /  SCAN REPORT{reset}",
-        f"{len(findings)} finding(s)",
+        f"{bold}SCAN REPORT{reset}  |  {len(findings)} finding(s)",
         "",
     ])
 
     if not findings:
-        lines.append("CLEAN  No security findings detected.")
+        lines.append("CLEAN  No security findings.")
         return "\n".join(lines)
 
     headers = ("SEV", "RULE", "LOCATION", "FINDING")
-    widths = (6, 20, 22, 34)
+    widths = (5, 14, 18, 28)
+
+    def fit(value: str, width: int) -> str:
+        value = " ".join(value.split())
+        if len(value) > width:
+            return value[: width - 3] + "..."
+        return value
 
     def border(left: str, middle: str, right: str) -> str:
-        return left + middle.join("─" * (width + 2) for width in widths) + right
+        return left + middle.join("-" * (width + 2) for width in widths) + right
 
-    def render_row(values: tuple[str, ...], *, header: bool = False) -> list[str]:
-        wrapped = [
-            textwrap.wrap(
-                value,
-                width=widths[index],
-                break_long_words=True,
-                break_on_hyphens=True,
-            ) or [""]
+    def render_row(values: tuple[str, ...], *, header: bool = False) -> str:
+        cells = [
+            f" {fit(value, widths[index]):<{widths[index]}} "
             for index, value in enumerate(values)
         ]
-        height = max(len(cell) for cell in wrapped)
-        rendered = []
-        for line_index in range(height):
-            cells = []
-            for index, cell_lines in enumerate(wrapped):
-                value = cell_lines[line_index] if line_index < len(cell_lines) else ""
-                cells.append(f" {value:<{widths[index]}} ")
-            row = "│" + "│".join(cells) + "│"
-            rendered.append(f"{bold}{row}{reset}" if header else row)
-        return rendered
+        row = "|" + "|".join(cells) + "|"
+        return f"{bold}{row}{reset}" if header else row
 
-    lines.append(border("┌", "┬", "┐"))
-    lines.extend(render_row(headers, header=True))
-    lines.append(border("├", "┼", "┤"))
+    lines.append(border("+", "+", "+"))
+    lines.append(render_row(headers, header=True))
+    lines.append(border("+", "+", "+"))
 
-    for index, finding in enumerate(findings):
+    counts = {}
+    for finding in findings:
         severity = str(finding.get("severity", "unknown")).upper()
+        counts[severity] = counts.get(severity, 0) + 1
         severity = {"CRITICAL": "CRIT", "MEDIUM": "MED"}.get(severity, severity)
         location = f"{finding.get('path', '?')}:{finding.get('line', '?')}"
         row = (
@@ -79,24 +69,16 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
             location,
             str(finding.get("message", "Security finding")),
         )
-        lines.extend(render_row(row))
-        if index < len(findings) - 1:
-            lines.append(border("├", "┼", "┤"))
-
-    lines.append(border("└", "┴", "┘"))
-
-    counts = {}
-    for finding in findings:
-        severity = str(finding.get("severity", "unknown")).lower()
-        counts[severity] = counts.get(severity, 0) + 1
+        lines.append(render_row(row))
+    lines.append(border("+", "+", "+"))
 
     summary = [
         f"{label} {counts[key]}"
         for key, label in (
-            ("critical", "CRIT"),
-            ("high", "HIGH"),
-            ("medium", "MED"),
-            ("low", "LOW"),
+            ("CRITICAL", "CRIT"),
+            ("HIGH", "HIGH"),
+            ("MEDIUM", "MED"),
+            ("LOW", "LOW"),
         )
         if counts.get(key)
     ]
