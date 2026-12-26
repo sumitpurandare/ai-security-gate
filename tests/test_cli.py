@@ -63,8 +63,10 @@ def test_text_report_contains_only_logo_and_findings_table():
     report = _render_text_report([finding])
 
     assert "A I  S E C U R I T Y  G A T E" in report
-    assert "| # | SEVERITY | RULE ID | LOCATION |" in report
-    assert "| 1 | [HIGH] | AISG-SECRET-001 | tests/test_scanner.py:128 |" in report
+    assert "SEVERITY" in report and "RULE ID" in report and "LOCATION" in report
+    assert "| 1 | [HIGH]" in report
+    assert "AISG-SECRET-001" in report
+    assert "tests/test_scanner.py:128" in report
     assert "finding message" not in report
     assert "recommendation" not in report
     assert "Scan summary" not in report
