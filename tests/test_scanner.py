@@ -203,3 +203,20 @@ def test_subprocess_without_shell_true_is_not_flagged_by_generic_rule(tmp_path):
     )
     findings = scan_path(tmp_path)
     assert not any(f["rule_id"] == "AISG-PYTHON-DANGEROUS-EXEC" for f in findings)
+
+
+
+def test_toml_configuration_is_parsed_for_agent_security_checks(tmp_path):
+    source = tmp_path / "agent.toml"
+    source.write_text(
+        "[tools]\n"
+        'shell = "all"\n'
+        "\n"
+        "[mcpServers.demo]\n"
+        'image = "demo:latest"\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    rule_ids = {finding["rule_id"] for finding in findings}
+    assert "AISG-TOOL-UNSCOPED-SHELL" in rule_ids
+    assert "AISG-MCP-UNPINNED" in rule_ids
