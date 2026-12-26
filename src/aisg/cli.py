@@ -59,6 +59,74 @@ def _why_it_matters(finding: dict) -> str:
     )
 
 
+
+def _markdown_cell(value: object) -> str:
+    """Make a finding field safe to place inside a Markdown table cell."""
+    return " ".join(str(value).replace("|", "\\|").split())
+
+
+def _render_markdown_report(findings: list[dict]) -> str:
+    """Render a shareable engineering triage table."""
+
+    lines = [
+        "# AISG Security Scan",
+        "",
+        f"**Findings:** {len(findings)}",
+    ]
+    if not findings:
+        lines.extend(["", "**Result: CLEAN** — no security findings detected."])
+        return "\\n".join(lines)
+
+    counts: dict[str, int] = {}
+    for finding in findings:
+        severity = str(finding.get("severity", "unknown")).upper()
+        counts[severity] = counts.get(severity, 0) + 1
+
+    blocked = sum(f.get("policy_action") == "block" for f in findings)
+    warned = sum(f.get("policy_action") == "warn" for f in findings)
+    ignored = sum(f.get("policy_action") == "ignore" for f in findings)
+    summary = " | ".join(
+        f"**{name}: {counts[name]}**"
+        for name in ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+        if counts.get(name)
+    )
+    lines.extend([
+        "",
+        summary,
+        "",
+        f"**Policy:** BLOCK {blocked} | WARN {warned} | IGNORE {ignored}",
+        "",
+        "> Triage guidance: validate whether the match is active code/configuration or only documentation/test data. "
+        "A finding is not proof of exploitability.",
+        "",
+        "| # | Severity | Confidence | Rule ID | Location | Detection / evidence | Why it matters | Recommended action | Policy |",
+        "|---:|---|---|---|---|---|---|---|---|",
+    ])
+
+    for index, finding in enumerate(findings, start=1):
+        severity = str(finding.get("severity", "unknown")).upper()
+        rule_id = finding.get("rule_id", "UNKNOWN")
+        why = _why_it_matters(finding)
+        cells = (
+            index,
+            severity,
+            str(finding.get("confidence", "unknown")).upper(),
+            rule_id,
+            f"{finding.get('path', '?')}:{finding.get('line', '?')}",
+            finding.get("message", "Security finding detected."),
+            why,
+            finding.get("recommendation", "Review the finding and apply least-privilege controls."),
+            str(finding.get("policy_action", "warn")).upper(),
+        )
+        lines.append("| " + " | ".join(_markdown_cell(cell) for cell in cells) + " |")
+
+    if blocked:
+        result = "**SECURITY BLOCKED** — resolve blocking findings before merge/deploy."
+    else:
+        result = "**REVIEW REQUIRED** — validate each finding, fix confirmed risks, and document accepted false positives."
+    lines.extend(["", f"**Result:** {result}", ""])
+    return "\\n".join(lines)
+
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
     """Render a readable, severity-colored report with per-finding context."""
 
@@ -185,8 +253,8 @@ def build_parser():
     scan.add_argument("--policy")
     scan.add_argument(
         "--format",
-        choices=("json", "sarif", "text"),
-        default="text",
+        choices=("markdown", "json", "sarif", "text"),
+        default="markdown",
     )
     scan.add_argument("--output")
     return parser
@@ -203,7 +271,9 @@ def main():
         print(f"aisg: error: {exc}", file=sys.stderr)
         return 2
 
-    if args.format == "json":
+    if args.format == "markdown":
+        output = _render_markdown_report(findings)
+    elif args.format == "json":
         output = json_report(findings)
     elif args.format == "sarif":
         output = sarif_report(findings)
