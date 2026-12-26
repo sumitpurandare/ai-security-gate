@@ -173,7 +173,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
     widths = tuple(
         max(
             len(headers[column]),
-            *(visible_length(row[column]) for row in rows),
+            max((visible_length(row[column]) for row in rows), default=0),
         )
         for column in range(len(headers))
     )
