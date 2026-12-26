@@ -3,7 +3,6 @@
 import argparse
 import re
 import sys
-import textwrap
 from pathlib import Path
 
 from aisg import __version__
@@ -128,7 +127,7 @@ def _render_markdown_report(findings: list[dict]) -> str:
     return "\n".join(lines)
 
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
-    """Render a branded, terminal-width-friendly report with a compact findings table."""
+    """Render the AISG logo followed by a compact findings table."""
 
     bold = "\033[1m" if use_color else ""
     reset = "\033[0m" if use_color else ""
@@ -143,29 +142,11 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
         color = severity_colors.get(severity)
         return f"{color}{label}{reset}" if use_color and color else label
 
-    def cell(value: object, width: int) -> str:
-        text = " ".join(str(value).split())
-        visible = re.sub(r"\x1b\[[0-9;]*m", "", text)
-        if len(visible) > width:
-            return visible[: width - 1] + "…"
-        return text + (" " * (width - len(visible)))
+    def visible_length(value: str) -> int:
+        return len(re.sub(r"\x1b\[[0-9;]*m", "", value))
 
-    def table_line(widths: tuple[int, ...], fill: str = "-") -> str:
-        return "+" + "+".join(fill * (width + 2) for width in widths) + "+"
-
-    def table_row(values: tuple[str, ...], widths: tuple[int, ...]) -> str:
-        return "| " + " | ".join(
-            cell(value, width) for value, width in zip(values, widths)
-        ) + " |"
-
-    counts: dict[str, int] = {}
-    for finding in findings:
-        severity = str(finding.get("severity", "unknown")).upper()
-        counts[severity] = counts.get(severity, 0) + 1
-
-    blocked = sum(f.get("policy_action") == "block" for f in findings)
-    warned = sum(f.get("policy_action") == "warn" for f in findings)
-    ignored = sum(f.get("policy_action") == "ignore" for f in findings)
+    def pad(value: str, width: int) -> str:
+        return value + (" " * max(0, width - visible_length(value)))
 
     logo = (
         "    _    ___ ____   ____",
@@ -178,81 +159,44 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
     brand = "  A I  S E C U R I T Y  G A T E"
     lines.extend([
         f"{bold}{brand}{reset}" if use_color else brand,
-        "  Static security checks for AI agent repositories",
         "",
-        f"  Scan summary: {len(findings)} finding(s)",
     ])
 
-    summary = [
-        f"{severity_label(name)} {counts[name]}"
-        for name in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "UNKNOWN")
-        if counts.get(name)
-    ]
-    if summary:
-        lines.append("  Severity: " + "   ".join(summary))
-    lines.append(f"  Policy: BLOCK {blocked}  |  WARN {warned}  |  IGNORE {ignored}")
-
-    if not findings:
-        lines.extend(["", "  RESULT: CLEAN", "  No security findings detected. Safe to proceed."])
-        return "\n".join(lines)
-
-    # Keep the grid within a standard 80-column terminal. Full paths and details
-    # are repeated underneath each row so the compact cells never lose context.
-    widths = (2, 10, 25, 25)
-    lines.extend([
-        "",
-        "  FINDINGS",
-        "  " + table_line(widths),
-        "  " + table_row(("#", "SEVERITY", "RULE ID", "LOCATION"), widths),
-        "  " + table_line(widths, "="),
-    ])
-
+    headers = ("#", "SEVERITY", "RULE ID", "LOCATION")
+    rows = []
     for index, finding in enumerate(findings, start=1):
         severity = str(finding.get("severity", "unknown")).upper()
         rule_id = str(finding.get("rule_id", "UNKNOWN"))
         location = f"{finding.get('path', '?')}:{finding.get('line', '?')}"
-        row = table_row((str(index), severity_label(severity), rule_id, location), widths)
-        lines.append("  " + row)
-        lines.append("      " + f"Location: {location}")
-        message = " ".join(str(finding.get(
-            "message", "Security finding detected."
-        )).split())
-        recommendation = " ".join(str(finding.get(
-            "recommendation",
-            "Review the finding and apply least-privilege controls.",
-        )).split())
-        lines.append(textwrap.fill(
-            message,
-            width=76,
-            initial_indent="      Finding: ",
-            subsequent_indent="               ",
-        ))
-        lines.append(textwrap.fill(
-            recommendation,
-            width=76,
-            initial_indent="      Fix: ",
-            subsequent_indent="           ",
-        ))
-        lines.append(
-            f"      Confidence: {str(finding.get('confidence', 'unknown')).upper()}"
-            f"  |  Policy: {str(finding.get('policy_action', 'warn')).upper()}"
+        rows.append((str(index), severity_label(severity), rule_id, location))
+
+    widths = tuple(
+        max(
+            len(headers[column]),
+            *(visible_length(row[column]) for row in rows),
         )
-        lines.append("  " + table_line(widths))
+        for column in range(len(headers))
+    )
 
-    if blocked:
-        lines.extend([
-            "",
-            "  RESULT: SECURITY BLOCKED",
-            "  Resolve blocking findings before merging or deploying.",
-        ])
+    def border(fill: str = "-") -> str:
+        return "+" + "+".join(fill * (width + 2) for width in widths) + "+"
+
+    def render_row(values: tuple[str, ...]) -> str:
+        return "| " + " | ".join(
+            pad(value, width) for value, width in zip(values, widths)
+        ) + " |"
+
+    lines.extend([
+        border(),
+        render_row(headers),
+        border("="),
+    ])
+    if rows:
+        lines.extend(render_row(row) for row in rows)
     else:
-        lines.extend([
-            "",
-            "  RESULT: REVIEW REQUIRED",
-            "  Validate findings; fix confirmed risks and document accepted false positives.",
-        ])
+        lines.append(render_row(("-", "NO FINDINGS", "-", "-")))
+    lines.append(border())
     return "\n".join(lines)
-
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="aisg",
