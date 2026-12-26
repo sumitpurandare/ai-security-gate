@@ -252,6 +252,24 @@ def _python_sql_injection_findings(path: Path, text: str) -> list[dict[str, Any]
         return []
 
     sql_words = re.compile(r"(?i)\b(?:SELECT|INSERT|UPDATE|DELETE|REPLACE)\b")
+    dynamic_sql_names: set[str] = set()
+    for assignment in (node for node in ast.walk(tree) if isinstance(node, (ast.Assign, ast.AnnAssign))):
+        value = assignment.value
+        targets = assignment.targets if isinstance(assignment, ast.Assign) else [assignment.target]
+        if isinstance(value, ast.JoinedStr):
+            dynamic = any(isinstance(part, ast.FormattedValue) for part in value.values)
+            static = " ".join(part.value for part in value.values if isinstance(part, ast.Constant) and isinstance(part.value, str))
+        elif isinstance(value, ast.BinOp) and isinstance(value.op, (ast.Add, ast.Mod)):
+            dynamic = True
+            static = " ".join(part.value for part in ast.walk(value) if isinstance(part, ast.Constant) and isinstance(part.value, str))
+        elif isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and value.func.attr == "format":
+            dynamic = True
+            static = value.func.value.value if isinstance(value.func.value, ast.Constant) and isinstance(value.func.value.value, str) else ""
+        else:
+            dynamic, static = False, ""
+        if dynamic and sql_words.search(static):
+            dynamic_sql_names.update(target.id for target in targets if isinstance(target, ast.Name))
+
     findings = []
     for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
         name = _dotted_name(call.func)
@@ -263,7 +281,10 @@ def _python_sql_injection_findings(path: Path, text: str) -> list[dict[str, Any]
         dynamic = False
         static_parts: list[str] = []
 
-        if isinstance(query, ast.JoinedStr):
+        if isinstance(query, ast.Name) and query.id in dynamic_sql_names:
+            dynamic = True
+            static_parts = ["SELECT"]
+        elif isinstance(query, ast.JoinedStr):
             dynamic = any(isinstance(value, ast.FormattedValue) for value in query.values)
             static_parts = [
                 value.value for value in query.values
