@@ -352,7 +352,7 @@ def _scan_file_detailed(path: Path, root: Path) -> tuple[list[dict[str, Any]], l
         for number, line in enumerate(text.splitlines(), start=1):
             if SHELL_RE.search(line) and BROAD_RE.search(line):
                 findings.append(_finding("AISG-TOOL-UNSCOPED-SHELL", "high", "low", relative, "Possible broadly enabled shell or terminal capability (text heuristic).", "Review this declaration and restrict commands and filesystem/network access.", number))
-            if MCP_KEY_RE.search(line) and re.search(r":\\s*(?:latest|main|master|develop|nightly)\\b", line, re.I):
+            if MCP_KEY_RE.search(line) and re.search(r":\s*(?:latest|main|master|develop|nightly)\b", line, re.I):
                 findings.append(_finding("AISG-MCP-UNPINNED", "medium", "low", relative, "Possible MCP server reference to a mutable tag or branch.", "Pin the server package or container to an immutable version or digest.", number))
 
     if path.suffix.lower() == ".py":
