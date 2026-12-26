@@ -52,7 +52,7 @@ export function activate(context: vscode.ExtensionContext): void {
   }
   if (config.get<boolean>("scanOnOpen", false)) {
     context.subscriptions.push(vscode.workspace.onDidOpenTextDocument((document) => {
-      if (SUPPORTED.has(path.extname(document.fileName).toLowerCase())) {
+      if (isSupportedFile(document.fileName)) {
         void scanFile(document.uri, diagnostics, output);
       }
     }));
