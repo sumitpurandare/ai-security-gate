@@ -11,7 +11,7 @@ from aisg.scanner import scan_path
 
 
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
-    """Render a clear, severity-colored terminal report."""
+    """Render a readable, severity-colored report with per-finding context."""
 
     bold = "\033[1m" if use_color else ""
     reset = "\033[0m" if use_color else ""
@@ -23,114 +23,97 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
         "UNKNOWN": "\033[90m",
     }
 
-    inner_width = 54
-    frame = "+" + "-" * inner_width + "+"
+    width = 66
+    frame = "+" + "-" * width + "+"
     banner = (
         frame,
-        f"|{'AISG  |  AI SECURITY GATE':^{inner_width}}|",
-        f"|{'STATIC SECURITY FOR AI AGENTS':^{inner_width}}|",
+        f"|{'A I S G':^{width}}|",
+        f"|{'A I  S E C U R I T Y  G A T E':^{width}}|",
+        f"|{'STATIC SECURITY FOR AI AGENTS':^{width}}|",
         frame,
     )
     lines = [f"{bold}{line}{reset}" for line in banner]
     lines.extend([
         "",
         f"{bold}SCAN SUMMARY{reset}",
-        f"Findings: {len(findings)}",
+        f"Findings detected: {len(findings)}",
     ])
 
     if not findings:
         lines.extend([
             "",
-            f"{'CLEAN':>8}  No security findings. Safe to proceed.",
+            f"{bold}\033[92mCLEAN{reset}" if use_color else "CLEAN",
+            "No security findings detected. Safe to proceed.",
         ])
         return "\n".join(lines)
 
-    headers = ("SEVERITY", "RULE", "LOCATION", "FINDING")
-    widths = (8, 14, 18, 28)
+    counts: dict[str, int] = {}
+    for finding in findings:
+        severity = str(finding.get("severity", "unknown")).upper()
+        severity = severity if severity in colors else "UNKNOWN"
+        counts[severity] = counts.get(severity, 0) + 1
 
-    def fit(value: str, width: int) -> str:
-        value = " ".join(value.split())
-        if len(value) > width:
-            return value[: width - 3] + "..."
-        return value
-
-    def border(left: str, middle: str, right: str) -> str:
-        return left + middle.join("-" * (width + 2) for width in widths) + right
-
-    def render_row(values: tuple[str, ...], *, header: bool = False) -> str:
-        cells = [
-            f" {fit(value, widths[index]):<{widths[index]}} "
-            for index, value in enumerate(values)
-        ]
-        row = "|" + "|".join(cells) + "|"
-        return f"{bold}{row}{reset}" if header else row
+    blocked = sum(f.get("policy_action") == "block" for f in findings)
+    warned = sum(f.get("policy_action") == "warn" for f in findings)
+    ignored = sum(f.get("policy_action") == "ignore" for f in findings)
 
     lines.extend([
         "",
-        border("+", "+", "+"),
-        render_row(headers, header=True),
-        border("+", "+", "+"),
+        f"{bold}FINDINGS AT A GLANCE{reset}",
+        "  ".join(
+            f"{label}: {counts[key]}"
+            for key, label in (
+                ("CRITICAL", "CRITICAL"),
+                ("HIGH", "HIGH"),
+                ("MEDIUM", "MEDIUM"),
+                ("LOW", "LOW"),
+                ("UNKNOWN", "UNKNOWN"),
+            )
+            if counts.get(key)
+        ),
+        "",
+        f"{bold}FINDING DETAILS{reset}",
+        "Each item explains what was detected, why it matters, and what to do next.",
     ])
 
-    counts: dict[str, int] = {}
-    for finding in findings:
+    for index, finding in enumerate(findings, start=1):
         raw_severity = str(finding.get("severity", "unknown")).upper()
         severity = raw_severity if raw_severity in colors else "UNKNOWN"
-        counts[severity] = counts.get(severity, 0) + 1
-        display_severity = {
-            "CRITICAL": "CRITICAL",
-            "HIGH": "HIGH",
-            "MEDIUM": "MED",
-            "LOW": "LOW",
-            "UNKNOWN": "UNKNOWN",
-        }[severity]
-        location = f"{finding.get('path', '?')}:{finding.get('line', '?')}"
-        row = (
-            display_severity,
-            str(finding.get("rule_id", "UNKNOWN")),
-            location,
-            str(finding.get("message", "Security finding")),
+        color = colors[severity]
+        heading = (
+            f"[{severity}] {finding.get('rule_id', 'UNKNOWN')}  "
+            f"{finding.get('path', '?')}:{finding.get('line', '?')}"
         )
-        rendered = render_row(row)
         if use_color:
-            rendered = f"{colors[severity]}{rendered}{reset}"
-        lines.append(rendered)
-
-    lines.append(border("+", "+", "+"))
-
-    blocked = sum(finding.get("policy_action") == "block" for finding in findings)
-    warned = sum(finding.get("policy_action") == "warn" for finding in findings)
-    ignored = sum(finding.get("policy_action") == "ignore" for finding in findings)
-    severity_summary = [
-        f"{label} {counts[key]}"
-        for key, label in (
-            ("CRITICAL", "CRITICAL"),
-            ("HIGH", "HIGH"),
-            ("MEDIUM", "MEDIUM"),
-            ("LOW", "LOW"),
-            ("UNKNOWN", "UNKNOWN"),
-        )
-        if counts.get(key)
-    ]
+            heading = f"{color}{heading}{reset}"
+        lines.extend([
+            "",
+            f"{bold}{index:02d}. {heading}{reset}",
+            f"  What: {finding.get('message', 'Security finding detected.')}",
+            f"  Confidence: {str(finding.get('confidence', 'unknown')).upper()}",
+            f"  Why it matters: {finding.get('impact', 'This pattern may increase the risk of unsafe agent behavior or unintended access. Review the specific code or configuration before deciding whether it is exploitable.')}",
+            f"  Recommended action: {finding.get('recommendation', 'Review this finding and apply least-privilege controls where appropriate.')}",
+            f"  Policy: {str(finding.get('policy_action', 'warn')).upper()}",
+        ])
 
     if blocked:
         conclusion = "SECURITY BLOCKED"
         action = "Resolve blocking findings before merging or deploying."
         conclusion_color = "\033[91;1m"
     else:
-        conclusion = "WARNINGS FOUND"
-        action = "Review findings and remediate before production deployment."
+        conclusion = "REVIEW REQUIRED"
+        action = "Validate each finding. Fix genuine risks or tune policy for confirmed false positives."
         conclusion_color = "\033[33;1m"
 
+    result = f"{bold}RESULT{reset}  {conclusion}"
+    if use_color:
+        result = f"{conclusion_color}{result}{reset}"
     lines.extend([
         "",
-        f"{bold}RESULT{reset}  {conclusion}",
-        "  ".join([f"TOTAL {len(findings)}", *severity_summary]),
+        result,
         f"Policy actions: BLOCK {blocked}  WARN {warned}  IGNORE {ignored}",
         f"Next step: {action}",
     ])
-    if use_color:
-        lines[-4] = f"{conclusion_color}{lines[-4]}{reset}"
     return "\n".join(lines)
 
 
