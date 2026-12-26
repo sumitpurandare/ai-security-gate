@@ -8,7 +8,7 @@ from pathlib import Path
 from aisg import __version__
 from aisg.policy import apply_policy, load_policy
 from aisg.reporting import json_report, sarif_report
-from aisg.scanner import scan_path
+from aisg.scanner import scan_path_detailed
 
 
 def _why_it_matters(finding: dict) -> str:
@@ -43,6 +43,11 @@ def _why_it_matters(finding: dict) -> str:
             "permissions. Risk is higher when arguments can be influenced by users, "
             "retrieved content, or an AI agent."
         ),
+        "AISG-PYTHON-SQL-INJECTION": (
+            "Dynamically constructed SQL can allow untrusted input to alter query structure. "
+            "Use parameterized statements and bind values separately. This static rule checks "
+            "direct string construction at execute calls; it is not full taint analysis."
+        ),
         "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC": (
             "A framework-exposed agent tool that invokes process or dynamic-code "
             "execution may give the model a path to run commands. Restrict inputs and "
@@ -62,14 +67,19 @@ def _markdown_cell(value: object) -> str:
     return " ".join(str(value).replace("|", "\\|").split())
 
 
-def _render_markdown_report(findings: list[dict]) -> str:
+def _render_markdown_report(findings: list[dict], diagnostics: list[dict] | None = None, summary: dict | None = None) -> str:
     """Render a shareable engineering triage table."""
 
+    diagnostics = diagnostics or []
     lines = [
         "# AISG Security Scan",
         "",
         f"**Findings:** {len(findings)}",
     ]
+    if summary:
+        lines.append(
+            "**Files:** scanned {scanned_files} | unsupported {unsupported_files} | skipped {skipped_files} | errors {error_count}".format(**summary)
+        )
     if not findings:
         lines.extend(["", "**Result: CLEAN** — no security findings detected."])
         return "\n".join(lines)
@@ -124,6 +134,15 @@ def _render_markdown_report(findings: list[dict]) -> str:
     else:
         result = "**REVIEW REQUIRED** — validate each finding, fix confirmed risks, and document accepted false positives."
     lines.extend(["", f"**Result:** {result}", ""])
+    if diagnostics:
+        lines.extend(["## Scan diagnostics", ""])
+        for diagnostic in diagnostics:
+            lines.append(
+                f"- **{diagnostic.get('severity', 'warning').upper()}** "
+                f"{diagnostic.get('code', 'AISG-SCAN-DIAGNOSTIC')} "
+                f"{diagnostic.get('path', '.')}: {diagnostic.get('message', 'Scan diagnostic.')}"
+            )
+        lines.append("")
     return "\n".join(lines)
 
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
@@ -226,8 +245,9 @@ def build_parser():
 def main():
     args = build_parser().parse_args()
     try:
+        scan_result = scan_path_detailed(args.path)
         findings = apply_policy(
-            scan_path(args.path),
+            scan_result.findings,
             load_policy(args.policy),
         )
     except (OSError, ValueError) as exc:
@@ -235,11 +255,11 @@ def main():
         return 2
 
     if args.format == "markdown":
-        output = _render_markdown_report(findings)
+        output = _render_markdown_report(findings, scan_result.diagnostics, scan_result.to_dict()["summary"])
     elif args.format == "json":
-        output = json_report(findings)
+        output = json_report(findings, scan_result.diagnostics, scan_result.to_dict()["summary"])
     elif args.format == "sarif":
-        output = sarif_report(findings)
+        output = sarif_report(findings, scan_result.diagnostics)
     else:
         output = _render_text_report(
             findings,
@@ -257,6 +277,20 @@ def main():
     except OSError as exc:
         print(f"aisg: error: unable to write output: {exc}", file=sys.stderr)
         return 2
+
+    if scan_result.error_count:
+        print(
+            f"aisg: scan incomplete: {scan_result.error_count} error(s); "
+            "review JSON/SARIF diagnostics before treating this scan as clean.",
+            file=sys.stderr,
+        )
+        return 3
+    if scan_result.diagnostics and args.format == "text":
+        print(
+            f"aisg: {len(scan_result.diagnostics)} scan diagnostic(s); "
+            "use --format json or --format sarif for details.",
+            file=sys.stderr,
+        )
 
     return 1 if any(
         finding.get("policy_action") == "block"
