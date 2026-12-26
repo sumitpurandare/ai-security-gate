@@ -1,4 +1,51 @@
-from aisg.cli import _render_text_report
+from aisg.cli import _render_markdown_report, _render_text_report
+
+
+def test_markdown_report_is_a_shareable_engineering_triage_table():
+    finding = {
+        "severity": "high",
+        "rule_id": "AISG-TOOL-UNSCOPED-SHELL",
+        "path": "agent.yaml",
+        "line": 14,
+        "confidence": "medium",
+        "policy_action": "warn",
+        "message": "Shell-like tool appears broadly enabled at $.tools.shell.",
+        "recommendation": "Restrict the tool to explicit commands, paths, and least-privilege permissions.",
+    }
+
+    report = _render_markdown_report([finding])
+
+    assert "# AISG Security Scan" in report
+    assert "| # | Severity | Confidence | Rule ID | Location | Detection / evidence | Why it matters | Recommended action | Policy |" in report
+    assert "| 1 | HIGH | MEDIUM | AISG-TOOL-UNSCOPED-SHELL | agent.yaml:14 |" in report
+    assert "broad shell access" in report
+    assert "Restrict the tool to explicit commands" in report
+    assert "REVIEW REQUIRED" in report
+
+
+def test_markdown_report_escapes_table_delimiters():
+    finding = {
+        "severity": "low",
+        "rule_id": "AISG-TEST",
+        "path": "agent.py",
+        "line": 1,
+        "confidence": "low",
+        "policy_action": "warn",
+        "message": "Value contains | delimiter",
+        "recommendation": "Review | safely",
+    }
+
+    report = _render_markdown_report([finding])
+
+    assert "Value contains \\| delimiter" in report
+    assert "Review \\| safely" in report
+
+
+def test_markdown_report_shows_clean_result():
+    report = _render_markdown_report([])
+
+    assert "**Findings:** 0" in report
+    assert "**Result: CLEAN**" in report
 
 
 def test_text_report_shows_large_banner_and_finding_context():
@@ -52,9 +99,9 @@ def test_text_report_colors_severity_and_bold_banner():
 
     report = _render_text_report([finding], use_color=True)
 
-    assert "\033[1m" in report
-    assert "\033[91;1m" in report
-    assert "\033[0m" in report
+    assert "\\033[1m" in report
+    assert "\\033[91;1m" in report
+    assert "\\033[0m" in report
     assert "REVIEW REQUIRED" in report
 
 
