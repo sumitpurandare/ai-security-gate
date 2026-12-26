@@ -82,6 +82,15 @@ def _render_markdown_report(findings: list[dict], diagnostics: list[dict] | None
         )
     if not findings:
         lines.extend(["", "**Result: CLEAN** — no security findings detected."])
+        if diagnostics:
+            lines.extend(["", "## Scan diagnostics", ""])
+            for diagnostic in diagnostics:
+                lines.append(
+                    f"- **{diagnostic.get('severity', 'warning').upper()}** "
+                    f"{diagnostic.get('code', 'AISG-SCAN-DIAGNOSTIC')} "
+                    f"{diagnostic.get('path', '.')}: {diagnostic.get('message', 'Scan diagnostic.')}"
+                )
+            lines.append("")
         return "\n".join(lines)
 
     counts: dict[str, int] = {}
