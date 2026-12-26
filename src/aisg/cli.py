@@ -10,6 +10,55 @@ from aisg.reporting import json_report, sarif_report
 from aisg.scanner import scan_path
 
 
+def _why_it_matters(finding: dict) -> str:
+    """Explain the risk and call out heuristic limitations for each rule."""
+
+    rule_id = finding.get("rule_id")
+    explanations = {
+        "AISG-TOOL-UNSCOPED-SHELL": (
+            "If this is an active tool configuration, broad shell access may let an "
+            "agent run commands outside its intended task or access files and services "
+            "it does not need. Text-based matches in README, docs, and tests can be "
+            "examples rather than live permissions; inspect the matched line."
+        ),
+        "AISG-MCP-UNPINNED": (
+            "A mutable tag or branch can resolve to different code over time, making "
+            "deployments less reproducible and increasing software supply-chain risk. "
+            "Confirm that the matched value is an actual server image or package version."
+        ),
+        "AISG-PROMPT-INJECTION-001": (
+            "If this text is used as trusted agent instructions, override language may "
+            "try to supersede policy or expose privileged prompt content. In docs and "
+            "tests it may be an illustrative attack example, not an active prompt."
+        ),
+        "AISG-SECRET-001": (
+            "A real credential committed to a repository may be copied and used to "
+            "access the associated service. AISG redacts the matched value; test "
+            "fixtures and synthetic examples should be verified before treating this "
+            "as an exposed credential."
+        ),
+        "AISG-PYTHON-DANGEROUS-EXEC": (
+            "Dynamic code or shell execution can run commands with the process user's "
+            "permissions. Risk is higher when arguments can be influenced by users, "
+            "retrieved content, or an AI agent."
+        ),
+        "AISG-FRAMEWORK-TOOL-DANGEROUS-EXEC": (
+            "A framework-exposed agent tool that invokes process or dynamic-code "
+            "execution may give the model a path to run commands. Restrict inputs and "
+            "execution permissions, and isolate the operation."
+        ),
+        "AISG-MCP-UNPINNED": (
+            "A mutable tag or branch can resolve to different code over time, making "
+            "deployments less reproducible and increasing software supply-chain risk."
+        ),
+    }
+    return explanations.get(
+        rule_id,
+        "Review the matched code or configuration in context to determine whether "
+        "the detected pattern is reachable and creates a real security exposure.",
+    )
+
+
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
     """Render a readable, severity-colored report with per-finding context."""
 
@@ -91,7 +140,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
             f"{bold}{index:02d}. {heading}{reset}",
             f"  What: {finding.get('message', 'Security finding detected.')}",
             f"  Confidence: {str(finding.get('confidence', 'unknown')).upper()}",
-            f"  Why it matters: {finding.get('impact', 'This pattern may increase the risk of unsafe agent behavior or unintended access. Review the specific code or configuration before deciding whether it is exploitable.')}",
+            f"  Why it matters: {_why_it_matters(finding)}",
             f"  Recommended action: {finding.get('recommendation', 'Review this finding and apply least-privilege controls where appropriate.')}",
             f"  Policy: {str(finding.get('policy_action', 'warn')).upper()}",
         ])
