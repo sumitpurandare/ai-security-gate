@@ -16,7 +16,7 @@ def test_markdown_report_is_a_shareable_engineering_triage_table():
     report = _render_markdown_report([finding])
 
     assert "# AISG Security Scan" in report
-    assert "| # | Severity | Confidence | Rule ID | Location | Detection / evidence | Why it matters | Recommended action | Policy |" in report
+    assert "| # | Severity | Confidence | Rule ID | Location | Detection message | Why it matters | Recommended action | Policy |" in report
     assert "| 1 | HIGH | MEDIUM | AISG-TOOL-UNSCOPED-SHELL | agent.yaml:14 |" in report
     assert "broad shell access" in report
     assert "Restrict the tool to explicit commands" in report
