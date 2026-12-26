@@ -36,6 +36,7 @@ AISG should provide a plug-and-play developer experience: discover files automat
 | FR-022 | Add further language analyzers incrementally based on test coverage | P2 |
 | FR-023 | Run scanner and CLI compatibility tests on macOS, Windows and Linux | P1 |
 | FR-024 | Keep source code local by default; cloud reporting is opt-in and metadata-minimized | P0 |
+| FR-025 | Detect selected directly constructed SQL queries in supported Python patterns | P1 |
 
 ## Non-functional requirements
 
