@@ -344,3 +344,31 @@ def test_documentation_shell_example_is_not_treated_as_active_config(tmp_path):
     source.write_text("The shell tool may be configured as all in an example.\n", encoding="utf-8")
     findings = scan_path(tmp_path)
     assert not any(item["rule_id"] == "AISG-TOOL-UNSCOPED-SHELL" for item in findings)
+
+
+
+def test_invalid_utf8_file_is_reported_as_scan_error(tmp_path):
+    import aisg.scanner as scanner
+
+    source = tmp_path / "invalid.yaml"
+    source.write_bytes(b"key: \xff\xfe")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-FILE-ENCODING"
+
+
+def test_file_read_failure_is_reported_not_silently_skipped(tmp_path, monkeypatch):
+    from pathlib import Path
+    import aisg.scanner as scanner
+
+    source = tmp_path / "unreadable.py"
+    source.write_text("print('fixture')", encoding="utf-8")
+
+    def fail_read(self, *args, **kwargs):
+        raise PermissionError("synthetic permission failure")
+
+    monkeypatch.setattr(Path, "read_text", fail_read)
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-FILE-READ-ERROR"
+    assert "PermissionError" in result.diagnostics[0]["message"]
