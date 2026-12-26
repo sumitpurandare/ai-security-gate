@@ -220,3 +220,82 @@ def test_toml_configuration_is_parsed_for_agent_security_checks(tmp_path):
     rule_ids = {finding["rule_id"] for finding in findings}
     assert "AISG-TOOL-UNSCOPED-SHELL" in rule_ids
     assert "AISG-MCP-UNPINNED" in rule_ids
+
+
+
+def test_oversized_file_is_reported_as_scan_error(tmp_path, monkeypatch):
+    import aisg.scanner as scanner
+
+    source = tmp_path / "large.yaml"
+    source.write_text("tools: {}\n", encoding="utf-8")
+    monkeypatch.setattr(scanner, "MAX_FILE_BYTES", 2)
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.scanned_files == 0
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-FILE-TOO-LARGE"
+
+
+def test_malformed_json_yaml_and_toml_are_not_reported_as_clean(tmp_path):
+    import aisg.scanner as scanner
+
+    (tmp_path / "broken.json").write_text('{"key": ', encoding="utf-8")
+    (tmp_path / "broken.yaml").write_text("key: [unterminated", encoding="utf-8")
+    (tmp_path / "broken.toml").write_text("[broken\nkey = 1", encoding="utf-8")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 3
+    assert {item["code"] for item in result.diagnostics} == {"AISG-CONFIG-PARSE-ERROR"}
+
+
+def test_invalid_python_syntax_is_reported(tmp_path):
+    import aisg.scanner as scanner
+
+    (tmp_path / "broken.py").write_text("def broken(:\n    pass\n", encoding="utf-8")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.error_count == 1
+    assert result.diagnostics[0]["code"] == "AISG-PYTHON-PARSE-ERROR"
+
+
+def test_unsupported_files_are_counted_and_reported(tmp_path):
+    import aisg.scanner as scanner
+
+    (tmp_path / "notes.txt").write_text("not scanned by a language analyzer", encoding="utf-8")
+    result = scanner.scan_path_detailed(tmp_path)
+    assert result.unsupported_files == 1
+    assert result.diagnostics[0]["code"] == "AISG-UNSUPPORTED-FILES"
+    assert result.error_count == 0
+
+
+def test_sql_injection_dynamic_fstring_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    query = f"SELECT * FROM users WHERE id = {user_id}"\n'
+        "    cursor.execute(query)\n",
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    matches = [item for item in findings if item["rule_id"] == "AISG-PYTHON-SQL-INJECTION"]
+    assert len(matches) == 1
+    assert matches[0]["severity"] == "high"
+
+
+def test_sql_injection_dynamic_concatenation_is_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    cursor.execute("SELECT * FROM users WHERE id = " + user_id)\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+def test_parameterized_sql_query_is_not_flagged(tmp_path):
+    source = tmp_path / "queries.py"
+    source.write_text(
+        "def get_user(cursor, user_id):\n"
+        '    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))\n',
+        encoding="utf-8",
+    )
+    findings = scan_path(tmp_path)
+    assert not any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
