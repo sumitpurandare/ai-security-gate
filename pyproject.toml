@@ -9,7 +9,7 @@ description = "Local-first static security checks for AI agent repositories"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["PyYAML>=6.0"]
+dependencies = ["PyYAML>=6.0", "tomli>=2.0; python_version < '3.11'"]
 
 [project.scripts]
 aisg = "aisg.cli:main"
