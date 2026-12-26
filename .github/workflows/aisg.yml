@@ -3,7 +3,7 @@ name: AISG security scan
 on:
   pull_request:
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
 
 permissions:
   contents: read
