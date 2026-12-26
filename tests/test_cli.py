@@ -121,10 +121,10 @@ def test_text_report_colors_only_critical_and_medium_severity_labels():
 
     report = _render_text_report(findings, use_color=True)
 
-    assert "\\033[91;1m[CRITICAL]\\033[0m" in report
-    assert "\\033[96;1m[MEDIUM]\\033[0m" in report
+    assert "\033[91;1m[CRITICAL]\033[0m" in report
+    assert "\033[96;1m[MEDIUM]\033[0m" in report
     assert "[HIGH]" in report
-    assert "\\033[33;1m[HIGH]" not in report
+    assert "\033[33;1m[HIGH]" not in report
     assert "AISG-TEST-002" in report
     assert "agent.py:4" in report
     assert "REVIEW REQUIRED" in report
