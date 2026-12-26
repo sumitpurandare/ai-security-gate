@@ -22,7 +22,7 @@ SUPPORTED = {".yaml", ".yml", ".json", ".toml", ".py", ".md", ".env", ".ini", ".
 MAX_FILE_BYTES = 1_000_000
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".aisg"}
 SHELL_RE = re.compile(r"(?:shell|terminal|bash|powershell|command[_ -]?exec|run[_ -]?command)", re.I)
-BROAD_RE = re.compile(r"(?:\*|all|unrestricted|full[_ -]?access|allow[_ -]?all)", re.I)
+BROAD_RE = re.compile(r"(?:\*|(?<!\w)all(?!\w)|(?<!\w)unrestricted(?!\w)|(?<!\w)full[_ -]?access(?!\w)|(?<!\w)allow[_ -]?all(?!\w))", re.I)
 MCP_KEY_RE = re.compile(r"mcpServers|mcp_servers|mcp-servers", re.I)
 
 # Framework support is intentionally explicit. These checks use AST only; imports
@@ -37,6 +37,23 @@ _EXECUTABLE_CALLS = {"run", "Popen", "call", "check_call", "check_output", "syst
 
 def _finding(rule_id: str, severity: str, confidence: str, path: Path, message: str, recommendation: str, line: int = 1) -> dict[str, Any]:
     return {"rule_id": rule_id, "severity": severity, "confidence": confidence, "path": path.as_posix(), "line": line, "message": message, "recommendation": recommendation, "policy_action": "warn"}
+
+
+def _has_mutable_mcp_reference(value: Any) -> bool:
+    """Inspect version-like MCP fields rather than arbitrary descriptive text."""
+    mutable = {"latest", "main", "master", "develop", "nightly"}
+    version_fields = {"image", "tag", "version", "ref", "branch", "revision", "commit", "package", "container"}
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if str(key).lower() in version_fields and isinstance(child, str):
+                candidate = child.strip().lower()
+                if candidate in mutable or re.search(r"[:/@](?:latest|main|master|develop|nightly)$", candidate):
+                    return True
+            if _has_mutable_mcp_reference(child):
+                return True
+    elif isinstance(value, list):
+        return any(_has_mutable_mcp_reference(item) for item in value)
+    return False
 
 
 def _walk(value: Any, path: str = "$"):
@@ -326,15 +343,17 @@ def _scan_file_detailed(path: Path, root: Path) -> tuple[list[dict[str, Any]], l
                     findings.append(_finding("AISG-TOOL-UNSCOPED-SHELL", "high", "medium", relative, f"Shell-like tool appears broadly enabled at {parent}.{key}.", "Restrict the tool to explicit commands, paths, and least-privilege permissions."))
             if MCP_KEY_RE.search(key) and isinstance(value, dict):
                 for server, config in value.items():
-                    rendered = json.dumps(config, ensure_ascii=False, default=str)
-                    if re.search(r"\b(?:latest|main|master|develop|nightly)\b", rendered, re.I):
+                    if _has_mutable_mcp_reference(config):
                         findings.append(_finding("AISG-MCP-UNPINNED", "medium", "medium", relative, f"MCP server '{server}' appears to use a mutable tag or branch.", "Pin the server package or container to an immutable version or digest."))
 
-    for number, line in enumerate(text.splitlines(), start=1):
-        if SHELL_RE.search(line) and BROAD_RE.search(line):
-            findings.append(_finding("AISG-TOOL-UNSCOPED-SHELL", "high", "low", relative, "Possible broadly enabled shell or terminal capability (text heuristic).", "Review this declaration and restrict commands and filesystem/network access.", number))
-        if MCP_KEY_RE.search(line) and re.search(r":\s*(?:latest|main|master|develop|nightly)\b", line, re.I):
-            findings.append(_finding("AISG-MCP-UNPINNED", "medium", "low", relative, "Possible MCP server reference to a mutable tag or branch.", "Pin the server package or container to an immutable version or digest.", number))
+    # Line heuristics are limited to simple configuration formats without a
+    # structured parser. Avoid scanning prose, docs and examples as live config.
+    if path.suffix.lower() in {".ini", ".cfg", ".conf", ".properties"}:
+        for number, line in enumerate(text.splitlines(), start=1):
+            if SHELL_RE.search(line) and BROAD_RE.search(line):
+                findings.append(_finding("AISG-TOOL-UNSCOPED-SHELL", "high", "low", relative, "Possible broadly enabled shell or terminal capability (text heuristic).", "Review this declaration and restrict commands and filesystem/network access.", number))
+            if MCP_KEY_RE.search(line) and re.search(r":\\s*(?:latest|main|master|develop|nightly)\\b", line, re.I):
+                findings.append(_finding("AISG-MCP-UNPINNED", "medium", "low", relative, "Possible MCP server reference to a mutable tag or branch.", "Pin the server package or container to an immutable version or digest.", number))
 
     if path.suffix.lower() == ".py":
         findings.extend(_framework_tool_findings(relative, text))
