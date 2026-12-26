@@ -75,7 +75,7 @@ def _render_markdown_report(findings: list[dict]) -> str:
     ]
     if not findings:
         lines.extend(["", "**Result: CLEAN** — no security findings detected."])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     counts: dict[str, int] = {}
     for finding in findings:
@@ -125,7 +125,7 @@ def _render_markdown_report(findings: list[dict]) -> str:
     else:
         result = "**REVIEW REQUIRED** — validate each finding, fix confirmed risks, and document accepted false positives."
     lines.extend(["", f"**Result:** {result}", ""])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
     """Render a readable, severity-colored report with per-finding context."""
