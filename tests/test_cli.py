@@ -80,8 +80,8 @@ def test_scan_defaults_to_compact_terminal_report():
 def test_text_report_shows_conclusive_clean_scan_when_no_findings():
     report = _render_text_report([])
 
-    assert "SCAN SUMMARY" in report
-    assert "Findings detected: 0" in report
+    assert "AISG SECURITY SCAN" in report
+    assert "Findings: 0" in report
     assert "CLEAN" in report
     assert "Safe to proceed." in report
 
@@ -110,12 +110,12 @@ def test_text_report_colors_only_severity_labels():
 
     report = _render_text_report(findings, use_color=True)
 
-    assert "\\033[91;1m[CRITICAL]\\033[0m" in report
-    assert "\\033[96;1m[MEDIUM]\\033[0m" in report
+    assert "\033[91;1m[CRITICAL]\033[0m" in report
+    assert "\033[96;1m[MEDIUM]\033[0m" in report
     assert "AISG-TEST-002" in report
     assert "agent.py:4" in report
-    assert "\\033[91;1mAISG-TEST-002" not in report
-    assert "\\033[96;1mconfig.yaml" not in report
+    assert "\033[91;1mAISG-TEST-002" not in report
+    assert "\033[96;1mconfig.yaml" not in report
     assert "REVIEW REQUIRED" in report
 
 
@@ -134,5 +134,5 @@ def test_text_report_recommends_review_for_warning_only_findings():
 
     assert "REVIEW REQUIRED" in report
     assert "Policy: WARN" in report
-    assert "Recommended action: Narrow the permissions." in report
-    assert "Fix genuine risks or tune policy for confirmed false positives." in report
+    assert "Action: Narrow the permissions." in report
+    assert "Validate findings; fix confirmed risks" in report
