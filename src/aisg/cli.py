@@ -47,10 +47,6 @@ def _why_it_matters(finding: dict) -> str:
             "execution may give the model a path to run commands. Restrict inputs and "
             "execution permissions, and isolate the operation."
         ),
-        "AISG-MCP-UNPINNED": (
-            "A mutable tag or branch can resolve to different code over time, making "
-            "deployments less reproducible and increasing software supply-chain risk."
-        ),
     }
     return explanations.get(
         rule_id,
@@ -96,8 +92,10 @@ def _render_markdown_report(findings: list[dict]) -> str:
         "",
         f"**Policy:** BLOCK {blocked} | WARN {warned} | IGNORE {ignored}",
         "",
-        "> Triage guidance: validate whether the match is active code/configuration or only documentation/test data. "
-        "A finding is not proof of exploitability.",
+        (
+            "> Triage guidance: validate whether the match is active code/configuration or only documentation/test data. "
+            "A finding is not proof of exploitability."
+        ),
         "",
         "| # | Severity | Confidence | Rule ID | Location | Detection message | Why it matters | Recommended action | Policy |",
         "|---:|---|---|---|---|---|---|---|---|",
