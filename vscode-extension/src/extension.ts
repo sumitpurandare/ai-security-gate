@@ -72,6 +72,7 @@ async function scanWorkspace(collection: vscode.DiagnosticCollection, output: vs
   }, async () => {
     collection.clear();
     let total = 0;
+    let scanErrors = 0;
 
     for (const folder of folders) {
       try {
@@ -79,6 +80,7 @@ async function scanWorkspace(collection: vscode.DiagnosticCollection, output: vs
         const accepted = applyFindings(report.findings, folder.uri.fsPath, collection);
         findingsView?.setFindings(report.findings);
         appendScanDiagnostics(report, output);
+        scanErrors += report.summary?.error_count ?? 0;
         total += accepted;
         output.appendLine(`Scanned ${folder.name}: ${accepted} finding(s) accepted.`);
       } catch (error) {
@@ -87,7 +89,13 @@ async function scanWorkspace(collection: vscode.DiagnosticCollection, output: vs
       }
     }
 
-    void vscode.window.showInformationMessage(`AISG workspace scan complete: ${total} finding(s).`);
+    if (scanErrors > 0) {
+      void vscode.window.showWarningMessage(
+        `AISG workspace scan incomplete: ${total} finding(s), ${scanErrors} scan error(s). See Output → AI Security Gate.`
+      );
+    } else {
+      void vscode.window.showInformationMessage(`AISG workspace scan complete: ${total} finding(s).`);
+    }
   });
 }
 
