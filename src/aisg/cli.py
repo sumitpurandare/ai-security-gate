@@ -12,105 +12,102 @@ from aisg.scanner import scan_path
 
 
 _LOGO = (
-    "  A     IIIII   SSSS    GGGG  ",
-    " A A      I    S       G      ",
-    "AAAAA     I     SSS    G  GG  ",
-    "A   A     I        S   G   G  ",
-    "A   A   IIIII  SSSS     GGGG  ",
+    "   /\\      ___     _____    _____",
+    "  /  \\      |     / ____|  / ____|",
+    " / /\\ \\     |    | (___   | |  __",
+    "/ ____ \\    |     \\___ \\  | | |_ |",
+    "/_/    \\_\\  _|_   ____) | | |__| |",
+    "                 |_____/   \\_____/",
 )
 
 
 def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str:
-    """Render findings as a readable terminal table without dependencies."""
+    """Render a compact terminal report."""
 
     bold = "\033[1m" if use_color else ""
     reset = "\033[0m" if use_color else ""
-    lines = [
-        f"{bold}{line}{reset}" for line in _LOGO
-    ]
+    lines = [f"{bold}{line}{reset}" for line in _LOGO]
     lines.extend([
-        f"{bold}AI SECURITY GATE — SCAN REPORT{reset}",
-        f"Findings: {len(findings)}",
+        "",
+        f"{bold}AI SECURITY GATE  /  SCAN REPORT{reset}",
+        f"{len(findings)} finding(s)",
         "",
     ])
 
     if not findings:
-        lines.append("No findings detected. Your scan is clean.")
+        lines.append("CLEAN  No security findings detected.")
         return "\n".join(lines)
 
-    headers = ("SEVERITY", "RULE", "LOCATION", "ACTION", "FINDING")
-    rows = []
-    for finding in findings:
-        location = f"{finding['path']}:{finding['line']}"
-        rows.append((
-            str(finding["severity"]).upper(),
-            str(finding["rule_id"]),
-            location,
-            str(finding.get("policy_action", "warn")).upper(),
-            str(finding["message"]),
-        ))
-
-    widths = [len(header) for header in headers]
-    for row in rows:
-        for index, value in enumerate(row):
-            widths[index] = min(max(widths[index], len(value)), 52)
+    headers = ("SEV", "RULE", "LOCATION", "FINDING")
+    widths = (6, 20, 22, 34)
 
     def border(left: str, middle: str, right: str) -> str:
         return left + middle.join("─" * (width + 2) for width in widths) + right
 
     def render_row(values: tuple[str, ...], *, header: bool = False) -> list[str]:
         wrapped = [
-            textwrap.wrap(value, width=widths[index]) or [""]
+            textwrap.wrap(
+                value,
+                width=widths[index],
+                break_long_words=True,
+                break_on_hyphens=True,
+            ) or [""]
             for index, value in enumerate(values)
         ]
-        height = max(len(value) for value in wrapped)
-        output = []
+        height = max(len(cell) for cell in wrapped)
+        rendered = []
         for line_index in range(height):
             cells = []
-            for index, value in enumerate(wrapped):
-                cell = value[line_index] if line_index < len(value) else ""
-                cells.append(f" {cell:<{widths[index]}} ")
-            rendered = "│" + "│".join(cells) + "│"
-            if header:
-                rendered = f"{bold}{rendered}{reset}"
-            output.append(rendered)
-        return output
+            for index, cell_lines in enumerate(wrapped):
+                value = cell_lines[line_index] if line_index < len(cell_lines) else ""
+                cells.append(f" {value:<{widths[index]}} ")
+            row = "│" + "│".join(cells) + "│"
+            rendered.append(f"{bold}{row}{reset}" if header else row)
+        return rendered
 
     lines.append(border("┌", "┬", "┐"))
     lines.extend(render_row(headers, header=True))
     lines.append(border("├", "┼", "┤"))
 
-    for index, row in enumerate(rows):
+    for index, finding in enumerate(findings):
+        severity = str(finding.get("severity", "unknown")).upper()
+        severity = {"CRITICAL": "CRIT", "MEDIUM": "MED"}.get(severity, severity)
+        location = f"{finding.get('path', '?')}:{finding.get('line', '?')}"
+        row = (
+            severity,
+            str(finding.get("rule_id", "UNKNOWN")),
+            location,
+            str(finding.get("message", "Security finding")),
+        )
         lines.extend(render_row(row))
-        recommendation = findings[index].get("recommendation")
-        if recommendation:
-            lines.append(
-                f"  Fix: {recommendation}"
-            )
-        if index < len(rows) - 1:
+        if index < len(findings) - 1:
             lines.append(border("├", "┼", "┤"))
 
     lines.append(border("└", "┴", "┘"))
 
     counts = {}
     for finding in findings:
-        severity = str(finding["severity"]).lower()
+        severity = str(finding.get("severity", "unknown")).lower()
         counts[severity] = counts.get(severity, 0) + 1
 
-    lines.extend([
-        "",
-        "Summary: "
-        + " | ".join(
-            f"{severity.upper()}: {counts[severity]}"
-            for severity in ("critical", "high", "medium", "low")
-            if counts.get(severity)
-        ),
-    ])
+    summary = [
+        f"{label} {counts[key]}"
+        for key, label in (
+            ("critical", "CRIT"),
+            ("high", "HIGH"),
+            ("medium", "MED"),
+            ("low", "LOW"),
+        )
+        if counts.get(key)
+    ]
     blocked = sum(
         finding.get("policy_action") == "block"
         for finding in findings
     )
-    lines.append(f"Policy blocks: {blocked}")
+    lines.extend([
+        "",
+        "  ".join([f"TOTAL {len(findings)}", *summary, f"BLOCKED {blocked}"]),
+    ])
     return "\n".join(lines)
 
 
