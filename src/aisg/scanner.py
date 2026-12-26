@@ -5,13 +5,13 @@ import ast
 import json
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.10 compatibility
     import tomli as tomllib
-from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -427,6 +427,13 @@ def scan_path_detailed(target: str | Path) -> ScanResult:
                 continue
             if candidate.is_symlink():
                 result.skipped_files += 1
+                if len(result.diagnostics) < 50:
+                    result.diagnostics.append(_diagnostic(
+                        "AISG-SYMLINK-SKIPPED",
+                        "info",
+                        candidate.relative_to(root),
+                        "Symbolic link was not followed during scanning.",
+                    ))
                 continue
             if not candidate.is_file():
                 continue
