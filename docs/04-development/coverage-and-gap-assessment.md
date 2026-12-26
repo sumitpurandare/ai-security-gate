@@ -1,7 +1,7 @@
 # AISG Scanner Coverage and Gap Assessment
 
 **Status:** Engineering baseline | **Reviewed:** 2026-12-26
-**Baseline branch:** `feat/cli-ux-improvements`
+**Baseline branch:** `feature/scanner-reliability-baseline`
 **Assessment type:** Repository code and documentation inspection, updated for the reliability branch. CI validation is pending.
 
 ## Executive summary
