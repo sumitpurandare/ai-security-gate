@@ -17,7 +17,8 @@ def load_policy(path: str | None) -> dict:
         raise ValueError("Policy must be a mapping with version: 1")
     rules = policy.get("rules")
     if not isinstance(rules, dict):
-        raise ValueError("Policy must contain a rules mapping")
+        # Invalid policy schema is reported as a configuration error.
+        raise ValueError("Policy must contain a rules mapping")  # noqa: TRY004
     for rule_id, config in rules.items():
         if not isinstance(rule_id, str) or not isinstance(config, dict) or config.get("action") not in {"ignore", "warn", "block"}:
             raise ValueError(f"Invalid rule configuration for {rule_id}")
