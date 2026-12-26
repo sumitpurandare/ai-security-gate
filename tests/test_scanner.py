@@ -299,3 +299,23 @@ def test_parameterized_sql_query_is_not_flagged(tmp_path):
     )
     findings = scan_path(tmp_path)
     assert not any(item["rule_id"] == "AISG-PYTHON-SQL-INJECTION" for item in findings)
+
+
+
+def test_json_and_sarif_reports_include_scan_diagnostics():
+    from aisg.reporting import json_report, sarif_report
+
+    diagnostic = {
+        "code": "AISG-CONFIG-PARSE-ERROR",
+        "severity": "error",
+        "path": "broken.yaml",
+        "message": "Unable to parse YAML configuration: ParserError.",
+    }
+    report = json.loads(json_report([], [diagnostic], {
+        "scanned_files": 0, "unsupported_files": 0, "skipped_files": 1, "error_count": 1
+    }))
+    assert report["diagnostics"][0]["code"] == "AISG-CONFIG-PARSE-ERROR"
+    sarif = json.loads(sarif_report([], [diagnostic]))
+    notification = sarif["runs"][0]["invocations"][0]["toolExecutionNotifications"][0]
+    assert notification["level"] == "error"
+    assert sarif["runs"][0]["invocations"][0]["executionSuccessful"] is False
