@@ -129,13 +129,13 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
     """Render a compact terminal report; color only severity labels."""
 
     colors = {
-        "CRITICAL": "\\033[91;1m",
-        "HIGH": "\\033[33;1m",
-        "MEDIUM": "\\033[96;1m",
-        "LOW": "\\033[90m",
-        "UNKNOWN": "\\033[90m",
+        "CRITICAL": "\033[91;1m",
+        "HIGH": "\033[33;1m",
+        "MEDIUM": "\033[96;1m",
+        "LOW": "\033[90m",
+        "UNKNOWN": "\033[90m",
     }
-    reset = "\\033[0m"
+    reset = "\033[0m"
 
     def severity_label(value: object) -> str:
         severity = str(value or "unknown").upper()
@@ -168,7 +168,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
 
     if not findings:
         lines.extend(["", "RESULT: CLEAN", "No security findings detected. Safe to proceed."])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     lines.extend(["", "FINDINGS"])
     for index, finding in enumerate(findings, start=1):
@@ -200,7 +200,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
             "RESULT: REVIEW REQUIRED",
             "Validate findings; fix confirmed risks and document accepted false positives.",
         ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def build_parser():
     parser = argparse.ArgumentParser(
