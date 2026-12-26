@@ -1,6 +1,7 @@
 """Command-line interface for AISG."""
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -148,7 +149,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
 
     def cell(value: object, width: int) -> str:
         text = " ".join(str(value).split())
-        visible = re.sub(r"\\033\\[[0-9;]*m", "", text)
+        visible = re.sub(r"\x1b\[[0-9;]*m", "", text)
         if len(visible) > width:
             return visible[: width - 1] + "…"
         return text + (" " * (width - len(visible)))
