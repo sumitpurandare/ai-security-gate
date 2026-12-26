@@ -372,3 +372,18 @@ def test_file_read_failure_is_reported_not_silently_skipped(tmp_path, monkeypatc
     assert result.error_count == 1
     assert result.diagnostics[0]["code"] == "AISG-FILE-READ-ERROR"
     assert "PermissionError" in result.diagnostics[0]["message"]
+
+
+
+def test_detected_credential_value_is_redacted_from_machine_reports(tmp_path):
+    from aisg.reporting import json_report, sarif_report
+
+    marker = "synthetic-only-value-12345"
+    (tmp_path / "settings.py").write_text(
+        f'DEMO_PASSWORD = "{marker}"\n',
+        encoding="utf-8",
+    )
+    findings = [item for item in scan_path(tmp_path) if item["rule_id"] == "AISG-SECRET-001"]
+    assert len(findings) == 1
+    assert marker not in json_report(findings)
+    assert marker not in sarif_report(findings)
