@@ -28,15 +28,25 @@ The next engineering priority is scanner trustworthiness: every supported check 
 | Java, Go, C#, PHP, Ruby, Rust | No language-specific analyzers observed | Not implemented |
 | SARIF / JSON | Report generation is present | Must continue validating output against real consumers and regression fixtures |
 
-## Reliability gaps requiring attention
+## Reliability work added on the feature branch
 
-1. **Silent scan omissions:** oversized files and read/encoding errors are skipped without a visible scan diagnostic. A skipped file must not be indistinguishable from a clean file.
-2. **Parse failures:** malformed JSON/YAML currently fall through as unparsed content; the scan does not clearly report parse status.
-3. **TOML mismatch:** TOML is discoverable but is not parsed by the configuration parser.
-4. **False-positive control:** line-level shell and MCP heuristics need safe fixtures, boundary cases, confidence calibration, and evidence that explains why a match occurred.
-5. **Coverage visibility:** users need a scan summary that distinguishes scanned, unsupported, skipped, and errored files without changing the frozen terminal presentation unless explicitly requested.
-6. **Cross-platform evidence:** the inspected AISG scanner workflow runs on Ubuntu with Python 3.12 only. Windows and macOS execution are not yet proven by that workflow.
-7. **Security regression depth:** the current testing strategy describes positive/negative fixtures, but the independent multi-language security corpus has not yet been established.
+1. **Scan diagnostics:** oversized, unreadable, invalid-encoding, malformed JSON/YAML/TOML and invalid Python syntax inputs now produce structured diagnostics.
+2. **Coverage accounting:** detailed scan results record scanned, unsupported, skipped and errored files; unsupported formats and skipped symlinks are explicitly identified.
+3. **Report propagation:** JSON and SARIF include scan diagnostics; SARIF uses invocation notifications. CLI returns exit code 3 when scan errors occur.
+4. **TOML support:** TOML parsing is implemented, including a Python 3.10 fallback.
+5. **Initial SQL injection rule:** direct dynamic SQL construction at common execute APIs is checked with a deliberately narrow AST heuristic.
+6. **False-positive controls:** broad permission matching uses word boundaries; MCP mutable-reference checks inspect version-like fields; line heuristics are restricted to simple configuration formats.
+7. **Cross-platform CI:** a macOS/Windows/Linux and Python 3.10–3.13 matrix has been configured. Compatibility is not confirmed until jobs pass.
+
+## Remaining reliability gaps
+
+1. **Validation evidence:** all new and existing tests need an actual successful CI run; no test pass is claimed yet.
+2. **Rule precision:** shell/MCP heuristics need more safe fixtures, boundary cases and confidence calibration.
+3. **Secret redaction:** verify every output and exception path, including SARIF, JSON, Markdown, terminal and diagnostics.
+4. **SQL injection depth:** expand coverage for formatting, variable propagation, aliases and safe parameter binding; do not overstate the current heuristic.
+5. **Resource limits:** add bounded traversal, file-count/time limits and deterministic tests for symlink handling.
+6. **Independent security regression corpus:** create and maintain the dedicated multi-language security test lab.
+7. **Cross-platform evidence:** CI matrix is configured but operating-system support must wait for successful jobs.
 
 ## Target architecture
 
