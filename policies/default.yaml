@@ -11,3 +11,5 @@ rules:
     action: warn
   AISG-PROMPT-INJECTION-001:
     action: warn
+  AISG-PYTHON-SQL-INJECTION:
+    action: warn

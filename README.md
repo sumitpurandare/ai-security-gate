@@ -12,10 +12,12 @@ AI applications combine model-generated output with tools, external data, retrie
 
 ## Current capabilities
 
-- Static inspection of YAML, JSON, TOML, Python, and Markdown files.
+- Static inspection of Python, YAML, JSON, TOML, Markdown, dotenv, INI, CFG, CONF, and properties files.
 - Policy-based checks for broadly enabled shell declarations and mutable MCP references.
 - Initial framework-aware Python tool analysis for selected LangChain, CrewAI, and OpenAI Agents SDK decorator patterns.
-- JSON and SARIF 2.1.0 reporting.
+- Initial Python checks for selected dangerous execution primitives and directly constructed SQL passed to common execute APIs.
+- Heuristic secret and prompt-injection pattern checks with redacted secret evidence.
+- JSON and SARIF 2.1.0 reporting, including scan diagnostics for malformed, oversized, unreadable and unsupported files.
 - Local-first operation; scanned project code is not imported or executed.
 - CLI integration with GitHub Actions.
 - VS Code extension with editor diagnostics and Problems-panel findings.
@@ -60,6 +62,12 @@ From the repository root:
 
 ```bash
 aisg scan . --policy policies/default.yaml
+
+# Machine-readable output, including scan diagnostics
+aisg scan . --format json --output aisg-report.json
+
+# SARIF for compatible code-scanning platforms
+aisg scan . --format sarif --output aisg.sarif
 ```
 
 To check your current location before installing, run `pwd` (macOS/Linux) or `Get-Location` (PowerShell). If pip says `pyproject.toml` or `setup.py` is missing, you are not in the AISG repository root. If `aisg` is not found after installation, activate the same virtual environment used for `python -m pip install -e .`, then open a new terminal.
@@ -84,11 +92,11 @@ For extension development, see [vscode-extension/README.md](vscode-extension/REA
 
 ## Planned capabilities
 
-- Secret scanning and selected unsafe LLM-output execution pattern checks.
-- Broader framework and agent configuration coverage.
-- RAG ingestion and prompt-injection safeguards.
-- Controlled adversarial tests against an explicitly configured target.
-- Policy-driven CI/CD enforcement and enterprise reporting.
+- Broader language-aware analysis, starting with JavaScript and TypeScript.
+- More complete framework and agent configuration coverage.
+- RAG ingestion, retrieval integrity and MCP security rules.
+- Controlled adversarial tests against an explicitly configured and authorized target.
+- Policy-driven CI/CD governance and the optional hybrid SaaS control plane.
 
 Static heuristics can produce false positives and false negatives. Passing a scan is not proof that an AI system is secure. AISG complements, rather than replaces, established SAST, dependency, and secret-scanning tools.
 
@@ -107,6 +115,8 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 - [Development guide](docs/04-development/development-guide.md)
 - [Testing strategy](docs/04-development/testing-strategy.md)
 - [Framework-aware checks](docs/04-development/framework-support.md)
+- [Scanner coverage and gap assessment](docs/04-development/coverage-and-gap-assessment.md)
+- [Security test lab blueprint](docs/04-development/security-test-lab-blueprint.md)
 - [Architecture decision records](docs/05-decisions/README.md)
 
 ## Principles
