@@ -115,3 +115,29 @@ def test_text_report_colors_only_critical_and_medium_severity_labels():
     assert "\x1b[96;1m[MEDIUM]\x1b[0m" in report
     assert "[HIGH]" in report
     assert "\x1b[33;1m[HIGH]" not in report
+
+
+
+def test_cli_returns_operational_error_for_malformed_config(tmp_path, monkeypatch, capsys):
+    from aisg.cli import main
+
+    (tmp_path / "broken.json").write_text('{"broken": ', encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["aisg", "scan", str(tmp_path), "--format", "json"])
+    assert main() == 3
+    captured = capsys.readouterr()
+    assert "AISG-CONFIG-PARSE-ERROR" in captured.out
+    assert "scan incomplete" in captured.err
+
+
+def test_markdown_report_includes_diagnostics_even_without_findings():
+    diagnostic = {
+        "code": "AISG-FILE-TOO-LARGE",
+        "severity": "error",
+        "path": "large.yaml",
+        "message": "File exceeds scan limit.",
+    }
+    report = _render_markdown_report([], [diagnostic], {
+        "scanned_files": 0, "unsupported_files": 0, "skipped_files": 1, "error_count": 1
+    })
+    assert "AISG-FILE-TOO-LARGE" in report
+    assert "File exceeds scan limit." in report
