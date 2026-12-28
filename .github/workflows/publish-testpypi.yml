@@ -43,11 +43,11 @@ jobs:
           from urllib.request import Request, urlopen
 
           text = Path("README.md").read_text(encoding="utf-8")
-          links = re.findall(r"\\[[^]]+\\]\\((https?://[^)]+)\\)", text)
+          links = re.findall(r"\[[^]]+\]\((https?://[^)]+)\\)", text)
           github_links = [url for url in links if url.startswith("https://github.com/sumitpurandare/ai-security-gate/blob/main/")]
           if not github_links:
               raise SystemExit("No absolute GitHub documentation links found in README.md")
-          relative = re.findall(r"\\[[^]]+\\]\\((?!https?://|mailto:|#)([^)]+)\\)", text)
+          relative = re.findall(r"\[[^]]+\]\((?!https?://|mailto:|#)([^)]+)\\)", text)
           if relative:
               raise SystemExit("README contains relative links that will break on PyPI: " + ", ".join(relative))
           for url in github_links:
