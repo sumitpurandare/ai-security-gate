@@ -2,7 +2,7 @@
 
 AI Security Gate (AISG) brings the local-first Python scanner into VS Code. Findings appear as editor diagnostics and in the Problems panel.
 
-[Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=SumitPurandare.ai-security-gate)
+[Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=sumitailabs.ai-security-gate-sumitailabs)
 
 ## Requirements
 
