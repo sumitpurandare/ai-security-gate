@@ -16,5 +16,6 @@ ADRs capture durable engineering decisions, context, alternatives, and consequen
 | [ADR-002](ADR-002-policy-engine.md) | YAML policy with strict schema validation | Accepted |
 | [ADR-003](ADR-003-sarif-reporting.md) | SARIF 2.1.0 for interoperable findings | Accepted |
 | [ADR-004](ADR-004-local-first-design.md) | Local-first scanning architecture | Accepted |
+| [ADR-005](ADR-005-ai-assisted-analysis.md) | Optional AI-assisted finding explanations | Accepted |
 
 These decisions are accepted for the proposed MVP design and may be revisited when implementation or user feedback provides new evidence.
