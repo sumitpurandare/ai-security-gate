@@ -8,7 +8,7 @@ _MAX_FIELD_CHARS = 500
 def _safe_text(value: Any) -> str:
     """Bound strings and remove control characters before prompt construction."""
     text = str(value or "")
-    text = "".join(char for char in text if char in "\\n\\t" or ord(char) >= 32)
+    text = "".join(char for char in text if char in "\n\t" or ord(char) >= 32)
     return text[:_MAX_FIELD_CHARS]
 
 
