@@ -1,8 +1,8 @@
 {
   "name": "ai-security-gate-sumitailabs",
-  "displayName": "AI Security Gate",
+  "displayName": "AI Security Gate - AISG",
   "description": "Local-first security diagnostics for AI-agent projects, powered by the AISG Python scanner.",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "publisher": "sumitailabs",
   "license": "MIT",
   "author": "Sumit Purandare",
