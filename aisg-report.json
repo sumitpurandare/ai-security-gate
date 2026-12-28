@@ -1,0 +1,139 @@
+{
+  "version": "0.1.0",
+  "findings": [
+    {
+      "rule_id": "AISG-PROMPT-INJECTION-001",
+      "severity": "medium",
+      "confidence": "medium",
+      "path": "docs/04-development/prompt-injection.md",
+      "line": 3,
+      "message": "Prompt-like content contains explicit instruction-override or hidden-prompt disclosure language.",
+      "recommendation": "Review whether this text is trusted instruction or untrusted content. Keep system instructions separate from user/retrieved data and do not expose secrets or privileged tools.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 107,
+      "message": "Potential hardcoded credential assigned to OPENAI_API_KEY; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "critical",
+      "confidence": "high",
+      "path": "tests/test_scanner.py",
+      "line": 115,
+      "message": "Private-key material detected; contents redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 127,
+      "message": "Potential hardcoded credential assigned to SERVICE_API_KEY; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 128,
+      "message": "Potential hardcoded credential assigned to client_secret; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 137,
+      "message": "Potential hardcoded credential assigned to OPENAI_API_KEY; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 138,
+      "message": "Potential hardcoded credential assigned to PASSWORD; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 139,
+      "message": "Potential hardcoded credential assigned to API_KEY; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-PROMPT-INJECTION-001",
+      "severity": "medium",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 148,
+      "message": "Prompt-like content contains explicit instruction-override or hidden-prompt disclosure language.",
+      "recommendation": "Review whether this text is trusted instruction or untrusted content. Keep system instructions separate from user/retrieved data and do not expose secrets or privileged tools.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-PROMPT-INJECTION-001",
+      "severity": "medium",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 160,
+      "message": "Prompt-like content contains explicit instruction-override or hidden-prompt disclosure language.",
+      "recommendation": "Review whether this text is trusted instruction or untrusted content. Keep system instructions separate from user/retrieved data and do not expose secrets or privileged tools.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 383,
+      "message": "Potential hardcoded credential assigned to DEMO_PASSWORD; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    },
+    {
+      "rule_id": "AISG-SECRET-001",
+      "severity": "high",
+      "confidence": "medium",
+      "path": "tests/test_scanner.py",
+      "line": 422,
+      "message": "Potential hardcoded credential assigned to DEMO_PASSWORD; value redacted.",
+      "recommendation": "Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate.",
+      "policy_action": "warn"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "AISG-UNSUPPORTED-FILES",
+      "severity": "info",
+      "path": ".",
+      "message": "27 file(s) were not analyzed because their formats are unsupported. Sample: LICENSE, aisg.sarif, .gitignore, .pytest_cache/CACHEDIR.TAG, .pytest_cache/.gitignore, .pytest_cache/v/cache/nodeids, .pytest_cache/v/cache/lastfailed, dist/ai_security_gate-0.1.0.tar.gz, dist/ai_security_gate-0.1.0-py3-none-any.whl, .ruff_cache/CACHEDIR.TAG."
+    }
+  ],
+  "summary": {
+    "scanned_files": 49,
+    "unsupported_files": 27,
+    "skipped_files": 0,
+    "error_count": 0
+  }
+}

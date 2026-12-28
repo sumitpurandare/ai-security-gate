@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "AISG",
+          "rules": [
+            {
+              "id": "AISG-PROMPT-INJECTION-001",
+              "shortDescription": {
+                "text": "AISG-PROMPT-INJECTION-001"
+              }
+            },
+            {
+              "id": "AISG-SECRET-001",
+              "shortDescription": {
+                "text": "AISG-SECRET-001"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "AISG-PROMPT-INJECTION-001",
+          "level": "warning",
+          "message": {
+            "text": "Prompt-like content contains explicit instruction-override or hidden-prompt disclosure language. Review whether this text is trusted instruction or untrusted content. Keep system instructions separate from user/retrieved data and do not expose secrets or privileged tools."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/04-development/prompt-injection.md"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "medium",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to OPENAI_API_KEY; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 107
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Private-key material detected; contents redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 115
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "critical",
+            "confidence": "high",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to SERVICE_API_KEY; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 127
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to client_secret; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 128
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to OPENAI_API_KEY; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 137
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to PASSWORD; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 138
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to API_KEY; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 139
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-PROMPT-INJECTION-001",
+          "level": "warning",
+          "message": {
+            "text": "Prompt-like content contains explicit instruction-override or hidden-prompt disclosure language. Review whether this text is trusted instruction or untrusted content. Keep system instructions separate from user/retrieved data and do not expose secrets or privileged tools."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 148
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "medium",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-PROMPT-INJECTION-001",
+          "level": "warning",
+          "message": {
+            "text": "Prompt-like content contains explicit instruction-override or hidden-prompt disclosure language. Review whether this text is trusted instruction or untrusted content. Keep system instructions separate from user/retrieved data and do not expose secrets or privileged tools."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 160
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "medium",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to DEMO_PASSWORD; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 383
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        },
+        {
+          "ruleId": "AISG-SECRET-001",
+          "level": "error",
+          "message": {
+            "text": "Potential hardcoded credential assigned to DEMO_PASSWORD; value redacted. Move credentials to a secret manager or protected environment variable; rotate exposed credentials and remove them from repository history where appropriate."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/test_scanner.py"
+                },
+                "region": {
+                  "startLine": 422
+                }
+              }
+            }
+          ],
+          "properties": {
+            "severity": "high",
+            "confidence": "medium",
+            "policyAction": "warn"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolExecutionNotifications": [
+            {
+              "level": "note",
+              "message": {
+                "text": "AISG-UNSUPPORTED-FILES: 27 file(s) were not analyzed because their formats are unsupported. Sample: LICENSE, aisg.sarif, .gitignore, .pytest_cache/CACHEDIR.TAG, .pytest_cache/.gitignore, .pytest_cache/v/cache/nodeids, .pytest_cache/v/cache/lastfailed, dist/ai_security_gate-0.1.0.tar.gz, dist/ai_security_gate-0.1.0-py3-none-any.whl, .ruff_cache/CACHEDIR.TAG."
+              },
+              "locations": [
+                {
+                  "physicalLocation": {
+                    "artifactLocation": {
+                      "uri": "."
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
