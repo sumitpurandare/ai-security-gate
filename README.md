@@ -76,7 +76,7 @@ To check your current location before installing, run `pwd` (macOS/Linux) or `Ge
 
 The **AI Security Gate** extension is published on the Visual Studio Marketplace:
 
-[Install AI Security Gate for VS Code](https://marketplace.visualstudio.com/items?itemName=SumitPurandare.ai-security-gate)
+[Install AI Security Gate for VS Code](https://marketplace.visualstudio.com/items?itemName=sumitailabs.ai-security-gate-sumitailabs)
 
 The extension invokes the local AISG CLI and displays its current findings in the editor and Problems panel. It requires Python 3.10+ and an AISG installation accessible to the VS Code extension host. See [vscode-extension/README.md](https://github.com/sumitpurandare/ai-security-gate/blob/main/vscode-extension/README.md) for configuration and troubleshooting.
 
