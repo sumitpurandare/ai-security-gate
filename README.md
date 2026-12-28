@@ -78,7 +78,7 @@ The **AI Security Gate** extension is published on the Visual Studio Marketplace
 
 [Install AI Security Gate for VS Code](https://marketplace.visualstudio.com/items?itemName=SumitPurandare.ai-security-gate)
 
-The extension invokes the local AISG CLI and displays its current findings in the editor and Problems panel. It requires Python 3.10+ and an AISG installation accessible to the VS Code extension host. See [vscode-extension/README.md](vscode-extension/README.md) for configuration and troubleshooting.
+The extension invokes the local AISG CLI and displays its current findings in the editor and Problems panel. It requires Python 3.10+ and an AISG installation accessible to the VS Code extension host. See [vscode-extension/README.md](https://github.com/sumitpurandare/ai-security-gate/blob/main/vscode-extension/README.md) for configuration and troubleshooting.
 
 ## Development and tests
 
@@ -88,7 +88,7 @@ python -m pip install pytest
 python -m pytest
 ```
 
-For extension development, see [vscode-extension/README.md](vscode-extension/README.md).
+For extension development, see [vscode-extension/README.md](https://github.com/sumitpurandare/ai-security-gate/blob/main/vscode-extension/README.md).
 
 ## Planned capabilities
 
@@ -102,22 +102,22 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 
 ## Documentation
 
-- [AI Security Gate eBook — publication page](docs/ebook/README.md)
-- [Product vision](docs/01-product/vision.md)
-- [Problem statement](docs/01-product/problem-statement.md)
-- [Requirements](docs/01-product/requirements.md)
-- [High-level design](docs/02-architecture/HLD.md)
-- [Low-level design](docs/02-architecture/LLD.md)
-- [Data flow](docs/02-architecture/data-flow.md)
-- [Threat model](docs/03-security/threat-model.md)
-- [Security controls](docs/03-security/security-controls.md)
-- [Severity and gate policy](docs/03-security/risk-scoring.md)
-- [Development guide](docs/04-development/development-guide.md)
-- [Testing strategy](docs/04-development/testing-strategy.md)
-- [Framework-aware checks](docs/04-development/framework-support.md)
-- [Scanner coverage and gap assessment](docs/04-development/coverage-and-gap-assessment.md)
-- [Security test lab blueprint](docs/04-development/security-test-lab-blueprint.md)
-- [Architecture decision records](docs/05-decisions/README.md)
+- [AI Security Gate eBook — publication page](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/ebook/README.md)
+- [Product vision](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/01-product/vision.md)
+- [Problem statement](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/01-product/problem-statement.md)
+- [Requirements](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/01-product/requirements.md)
+- [High-level design](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/02-architecture/HLD.md)
+- [Low-level design](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/02-architecture/LLD.md)
+- [Data flow](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/02-architecture/data-flow.md)
+- [Threat model](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/03-security/threat-model.md)
+- [Security controls](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/03-security/security-controls.md)
+- [Severity and gate policy](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/03-security/risk-scoring.md)
+- [Development guide](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/04-development/development-guide.md)
+- [Testing strategy](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/04-development/testing-strategy.md)
+- [Framework-aware checks](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/04-development/framework-support.md)
+- [Scanner coverage and gap assessment](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/04-development/coverage-and-gap-assessment.md)
+- [Security test lab blueprint](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/04-development/security-test-lab-blueprint.md)
+- [Architecture decision records](https://github.com/sumitpurandare/ai-security-gate/blob/main/docs/05-decisions/README.md)
 
 ## Principles
 
@@ -130,10 +130,10 @@ Static heuristics can produce false positives and false negatives. Passing a sca
 
 ## License
 
-AISG is licensed under the [MIT License](LICENSE). Copyright (c) 2026 Sumit Purandare.
+AISG is licensed under the [MIT License](https://github.com/sumitpurandare/ai-security-gate/blob/main/LICENSE). Copyright (c) 2026 Sumit Purandare.
 
 The MIT License permits use, modification, distribution, sublicensing, and sale, provided the required copyright and license notice is retained. See the LICENSE file for the complete terms.
 
 The license applies to this repository's original code and documentation. Third-party dependencies and assets remain subject to their respective licenses. The AISG name and branding are not granted as trademarks by this software license.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/sumitpurandare/ai-security-gate/blob/main/CONTRIBUTING.md) and [SECURITY.md](https://github.com/sumitpurandare/ai-security-gate/blob/main/SECURITY.md).
