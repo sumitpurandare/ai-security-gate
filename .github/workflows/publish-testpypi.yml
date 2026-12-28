@@ -29,8 +29,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install build pytest
 
-      - name: Install AISG
-        run: python -m pip install -e .
+      - name: Install AISG with optional AI dependencies
+        run: python -m pip install -e ".[ai]"
 
       - name: Run tests
         run: python -m pytest -q

@@ -23,8 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install AISG and test dependencies
-        run: python -m pip install -e . pytest
+      - name: Install AISG, optional AI dependencies, and test dependencies
+        run: python -m pip install -e ".[ai]" pytest
       - name: Run unit tests
         run: python -m pytest -q
       - name: Verify CLI and SARIF generation

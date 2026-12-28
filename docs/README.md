@@ -11,6 +11,7 @@ This directory is the engineering handbook for AI Security Gate.
 - [High-level design (HLD)](02-architecture/HLD.md)
 - [Low-level design (LLD)](02-architecture/LLD.md)
 - [Data flow](02-architecture/data-flow.md)
+- [AI-assisted analysis](02-architecture/ai-assisted-analysis.md) — proposed opt-in advisory layer
 
 ## Security
 - [Threat model](03-security/threat-model.md)
