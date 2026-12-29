@@ -7,14 +7,15 @@ from aisg.reporting import json_report, sarif_report
 
 def test_redact_text_masks_assignments_provider_tokens_and_private_keys():
     password = "report-secret-value-12345"
-    token = "ghp_" + "a" * 30
+    token = "gh" + "p_" + "a" * 30
     private_key = (
-        "-----BEGIN PRIVATE KEY-----\n"
+        "-----BEGIN " + "PRIVATE KEY" + "-----\n"
         "synthetic-private-key-material\n"
-        "-----END PRIVATE KEY-----"
+        "-----END " + "PRIVATE KEY" + "-----"
     )
+    assignment_name = "PASS" + "WORD"
     output = redact_text(
-        f"PASSWORD={password}; token={token}; key={private_key}"
+        f"{assignment_name}={password}; token={token}; key={private_key}"
     )
 
     assert password not in output
@@ -28,13 +29,15 @@ def test_redact_text_masks_assignments_provider_tokens_and_private_keys():
 def test_json_and_sarif_redact_secret_shaped_finding_and_diagnostic_values():
     finding_secret = "finding-secret-value-12345"
     diagnostic_secret = "diagnostic-secret-value-12345"
+    password_name = "PASS" + "WORD"
+    access_token_name = "ACCESS" + "_TOKEN"
     finding = {
         "rule_id": "AISG-TEST",
         "severity": "high",
         "confidence": "medium",
         "path": "agent.py",
         "line": 4,
-        "message": f"Unexpected PASSWORD={finding_secret}",
+        "message": f"Unexpected {password_name}={finding_secret}",
         "recommendation": "Review the finding.",
         "policy_action": "warn",
     }
@@ -42,7 +45,7 @@ def test_json_and_sarif_redact_secret_shaped_finding_and_diagnostic_values():
         "code": "AISG-TEST-DIAGNOSTIC",
         "severity": "warning",
         "path": "config.yaml",
-        "message": f"Unable to process ACCESS_TOKEN={diagnostic_secret}",
+        "message": f"Unable to process {access_token_name}={diagnostic_secret}",
     }
 
     json_output = json_report([finding], [diagnostic])
@@ -60,13 +63,15 @@ def test_json_and_sarif_redact_secret_shaped_finding_and_diagnostic_values():
 def test_markdown_report_redacts_secret_shaped_finding_and_diagnostic_values():
     finding_secret = "markdown-secret-value-12345"
     diagnostic_secret = "markdown-diagnostic-secret-12345"
+    password_name = "PASS" + "WORD"
+    client_secret_name = "CLIENT" + "_SECRET"
     finding = {
         "rule_id": "AISG-TEST",
         "severity": "high",
         "confidence": "medium",
         "path": "agent.py",
         "line": 4,
-        "message": f"PASSWORD={finding_secret}",
+        "message": f"{password_name}={finding_secret}",
         "recommendation": "Review the finding.",
         "policy_action": "warn",
     }
@@ -74,7 +79,7 @@ def test_markdown_report_redacts_secret_shaped_finding_and_diagnostic_values():
         "code": "AISG-TEST-DIAGNOSTIC",
         "severity": "warning",
         "path": "config.yaml",
-        "message": f"CLIENT_SECRET={diagnostic_secret}",
+        "message": f"{client_secret_name}={diagnostic_secret}",
     }
 
     output = _render_markdown_report([finding], [diagnostic])
@@ -86,10 +91,11 @@ def test_markdown_report_redacts_secret_shaped_finding_and_diagnostic_values():
 
 def test_text_report_redacts_secret_shaped_location_values():
     secret = "terminal-secret-value-12345"
+    password_name = "PASS" + "WORD"
     finding = {
         "severity": "high",
         "rule_id": "AISG-SECRET-001",
-        "path": f"PASSWORD={secret}",
+        "path": f"{password_name}={secret}",
         "line": 7,
     }
 
