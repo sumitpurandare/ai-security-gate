@@ -1,9 +1,11 @@
+from importlib.metadata import version as distribution_version
+
 from aisg import __version__
 from aisg.cli import _render_markdown_report, _render_text_report, build_parser
 
 
 def test_cli_version_matches_current_package_release():
-    assert __version__ == "0.1.3"
+    assert __version__ == distribution_version("ai-security-gate")
 
 
 def test_markdown_report_is_a_shareable_engineering_triage_table():
@@ -116,8 +118,8 @@ def test_text_report_colors_only_critical_and_medium_severity_labels():
 
     report = _render_text_report(findings, use_color=True)
 
-    assert "\\x1b[91;1m[CRITICAL]\\x1b[0m" in report
-    assert "\\x1b[96;1m[MEDIUM]\\x1b[0m" in report
+    assert "\x1b[91;1m[CRITICAL]\x1b[0m" in report
+    assert "\x1b[96;1m[MEDIUM]\x1b[0m" in report
     assert "[HIGH]" in report
     assert "\\x1b[33;1m[HIGH]" not in report
 
