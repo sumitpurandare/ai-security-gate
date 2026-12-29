@@ -7,8 +7,9 @@ from pathlib import Path
 
 from aisg import __version__
 from aisg.policy import apply_policy, load_policy
-from aisg.reporting import json_report, sarif_report
 from aisg.output_safety import redact_data, redact_text
+from aisg.policy import apply_policy, load_policy
+from aisg.reporting import json_report, sarif_report
 from aisg.scanner import scan_path_detailed
 
 
