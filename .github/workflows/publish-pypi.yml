@@ -3,7 +3,7 @@ name: Publish AISG to PyPI
 on:
   push:
     tags:
-      - "v*.*.*"
+      - "pypi-v*"
 
 permissions:
   contents: read
@@ -48,9 +48,15 @@ jobs:
           from pathlib import Path
           from aisg import __version__
 
-          metadata_version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-          tag_version = os.environ["RELEASE_TAG"].removeprefix("v")
-          if not tag_version or tag_version != metadata_version or tag_version != __version__:
+          metadata_version = tomllib.loads(
+              Path("pyproject.toml").read_text(encoding="utf-8")
+          )["project"]["version"]
+          tag_version = os.environ["RELEASE_TAG"].removeprefix("pypi-v")
+          if (
+              not tag_version
+              or tag_version != metadata_version
+              or tag_version != __version__
+          ):
               raise SystemExit(
                   f"Release mismatch: tag={tag_version!r}, "
                   f"pyproject={metadata_version!r}, source={__version__!r}"
@@ -61,6 +67,41 @@ jobs:
       - name: Run test suite
         run: python -m pytest -q
 
+      - name: Validate README links used by PyPI metadata
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          text = Path("README.md").read_text(encoding="utf-8")
+          links = re.findall(r"\[[^]]+\]\((https?://[^)]+)[)]", text)
+          github_links = [
+              url for url in links
+              if url.startswith("https://github.com/sumitpurandare/ai-security-gate/blob/main/")
+          ]
+          if not github_links:
+              raise SystemExit("No absolute GitHub documentation links found in README.md")
+
+          relative = re.findall(r"\[[^]]+\]\((?!https?://|mailto:|#)([^)]+)[)]", text)
+          if relative:
+              raise SystemExit(
+                  "README contains relative links that will break on PyPI: "
+                  + ", ".join(relative)
+              )
+
+          for url in github_links:
+              request = Request(
+                  url, method="GET",
+                  headers={"User-Agent": "AISG-PyPI-release-link-check"},
+              )
+              with urlopen(request, timeout=20) as response:
+                  if response.status >= 400:
+                      raise SystemExit(f"Broken GitHub link ({response.status}): {url}")
+
+          print(f"Validated {len(github_links)} absolute GitHub links in README.md")
+          PY
+
       - name: Build wheel and source distribution
         run: python -m build
 
@@ -69,3 +110,5 @@ jobs:
 
       - name: Publish to PyPI using trusted publishing
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
