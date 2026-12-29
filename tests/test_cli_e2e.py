@@ -5,6 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from aisg import __version__
+
 
 def _aisg_command() -> str:
     command = shutil.which("aisg")
@@ -24,7 +26,7 @@ def _run(*args: str) -> subprocess.CompletedProcess[str]:
 def test_installed_cli_reports_version():
     result = _run("--version")
     assert result.returncode == 0
-    assert result.stdout.strip() == "aisg 0.1.0"
+    assert result.stdout.strip() == f"aisg {__version__}"
 
 
 def test_clean_repository_scan_succeeds(tmp_path: Path):
