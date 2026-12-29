@@ -1,12 +1,17 @@
 """JSON and SARIF 2.1.0 report serializers."""
 import json
 
+from aisg.output_safety import redact_data
+
 
 def json_report(
     findings: list[dict],
     diagnostics: list[dict] | None = None,
     summary: dict | None = None,
 ) -> str:
+    findings = redact_data(findings)
+    diagnostics = redact_data(diagnostics)
+    summary = redact_data(summary)
     report = {"version": "0.1.0", "findings": findings}
     if diagnostics is not None:
         report["diagnostics"] = diagnostics
@@ -19,6 +24,8 @@ def sarif_report(
     findings: list[dict],
     diagnostics: list[dict] | None = None,
 ) -> str:
+    findings = redact_data(findings)
+    diagnostics = redact_data(diagnostics)
     ids = sorted({f["rule_id"] for f in findings})
     rules = [{"id": rule_id, "shortDescription": {"text": rule_id}} for rule_id in ids]
     levels = {"critical": "error", "high": "error", "medium": "warning", "low": "note"}

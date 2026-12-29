@@ -7,6 +7,8 @@ from pathlib import Path
 
 from aisg import __version__
 from aisg.policy import apply_policy, load_policy
+from aisg.output_safety import redact_data, redact_text
+from aisg.policy import apply_policy, load_policy
 from aisg.reporting import json_report, sarif_report
 from aisg.scanner import scan_path_detailed
 
@@ -70,7 +72,9 @@ def _markdown_cell(value: object) -> str:
 def _render_markdown_report(findings: list[dict], diagnostics: list[dict] | None = None, summary: dict | None = None) -> str:
     """Render a shareable engineering triage table."""
 
-    diagnostics = diagnostics or []
+    findings = redact_data(findings)
+    diagnostics = redact_data(diagnostics or [])
+    summary = redact_data(summary)
     lines = [
         "# AISG Security Scan",
         "",
@@ -195,7 +199,7 @@ def _render_text_report(findings: list[dict], *, use_color: bool = False) -> str
     for index, finding in enumerate(findings, start=1):
         severity = str(finding.get("severity", "unknown")).upper()
         rule_id = str(finding.get("rule_id", "UNKNOWN"))
-        location = f"{finding.get('path', '?')}:{finding.get('line', '?')}"
+        location = redact_text(f"{finding.get('path', '?')}:{finding.get('line', '?')}")
         rows.append((str(index), severity_label(severity), rule_id, location))
 
     widths = tuple(
@@ -260,7 +264,7 @@ def main():
             load_policy(args.policy),
         )
     except (OSError, ValueError) as exc:
-        print(f"aisg: error: {exc}", file=sys.stderr)
+        print(f"aisg: error: {redact_text(str(exc))}", file=sys.stderr)
         return 2
 
     if args.format == "markdown":
@@ -284,7 +288,7 @@ def main():
         else:
             print(output)
     except OSError as exc:
-        print(f"aisg: error: unable to write output: {exc}", file=sys.stderr)
+        print(f"aisg: error: unable to write output: {redact_text(str(exc))}", file=sys.stderr)
         return 2
 
     if scan_result.error_count:
